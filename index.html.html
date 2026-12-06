@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#075E54" />
+  <meta name="apple-mobile-web-app-title" content="OrderFlow" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23075E54'/%3E%3Cpath d='M20 26h24l-2 22H22L20 26zm6-4a6 6 0 0 1 12 0' fill='none' stroke='%236ee7b7' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>OrderFlow — WhatsApp &amp; Multi-Channel Order Manager</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      background: linear-gradient(135deg, #ecfdf5 0%, #eff6ff 40%, #fdf4ff 75%, #fff7ed 100%);
+      background-attachment: fixed;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(14px);
+    }
+    .digital-shadow {
+      box-shadow:
+        0 10px 25px -5px rgba(15, 23, 42, 0.10),
+        0 4px 10px -2px rgba(16, 185, 129, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      border-bottom-width: 4px;
+      transform: translateY(0);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .digital-shadow:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        0 16px 32px -6px rgba(15, 23, 42, 0.14),
+        0 6px 14px -2px rgba(16, 185, 129, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 1);
+    }
+    .btn-3d {
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.18), 0 6px 12px rgba(0, 0, 0, 0.12);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-3d:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18), 0 3px 6px rgba(0, 0, 0, 0.10);
+    }
+    .kpi-3d {
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.08), 0 10px 18px -4px rgba(0, 0, 0, 0.10), inset 0 1px 0 rgba(255,255,255,0.7);
+    }
+    @keyframes pulse-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(1.25); } }
+    .live-dot { animation: pulse-dot 2s infinite; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Top App Header -->
+  <header class="bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-700 text-white sticky top-0 z-30 shadow-md border-b border-emerald-400/20">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400/30 to-teal-500/20 border border-emerald-300/40 flex items-center justify-center shrink-0 shadow-inner">
+          <i data-lucide="zap" class="w-5 h-5 text-emerald-300"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold tracking-tight truncate">OrderFlow</h1>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-300/30 text-[10px] font-semibold text-emerald-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>
+              LIVE
+            </span>
+          </div>
+          <p class="text-[11px] text-emerald-100/80 truncate">Digital Order Hub • iOS &amp; Android</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-sync-sheet" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer" title="Sync with Google Sheet">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Sync</span>
+        </button>
+        <button id="btn-open-paste" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer">
+          <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Paste / Import</span>
+          <span class="sm:hidden">Import</span>
+        </button>
+        <button id="btn-export-csv" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Export CSV</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="max-w-4xl mx-auto px-4 flex gap-1 border-t border-white/10">
+      <button data-tab="dashboard" class="nav-tab flex-1 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-emerald-300 text-white flex items-center justify-center gap-1.5 cursor-pointer">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+        <span>Dashboard</span>
+      </button>
+      <button data-tab="order-form" class="nav-tab flex-1 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-emerald-100/80 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer">
+        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+        <span>Order Form</span>
+      </button>
+      <button data-tab="master-data" class="nav-tab flex-1 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-emerald-100/80 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer">
+        <i data-lucide="database" class="w-4 h-4"></i>
+        <span>Products &amp; B2B</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-4 pb-28">
+
+    <!-- ==================== VIEW 1: ADMIN DASHBOARD ==================== -->
+    <section id="view-dashboard" class="space-y-4">
+
+      <!-- Date Picker & Upcoming Advance Bookings -->
+      <div class="glass-card rounded-2xl border border-slate-200/80 p-4 digital-shadow space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Delivery / Production Date</span>
+            <div class="flex items-center gap-2 mt-1">
+              <input type="date" id="dashboard-date" class="px-3 py-1.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button id="btn-show-all-dates" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+                All Dates
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI Summary Pills (Colorful 3D) -->
+          <div class="flex items-center gap-2.5">
+            <div class="kpi-3d min-w-[76px] px-3 py-2 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white text-center border-b-4 border-teal-800">
+              <div id="kpi-confirmed" class="text-lg font-extrabold leading-tight tabular-nums drop-shadow-xs">0</div>
+              <div class="text-[10px] font-bold uppercase tracking-wide text-emerald-50">Confirmed</div>
+            </div>
+            <div class="kpi-3d min-w-[76px] px-3 py-2 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white text-center border-b-4 border-orange-700">
+              <div id="kpi-pending" class="text-lg font-extrabold leading-tight tabular-nums drop-shadow-xs">0</div>
+              <div class="text-[10px] font-bold uppercase tracking-wide text-amber-50">Pending</div>
+            </div>
+            <div class="kpi-3d min-w-[76px] px-3 py-2 rounded-2xl bg-gradient-to-br from-rose-400 to-pink-600 text-white text-center border-b-4 border-pink-800">
+              <div id="kpi-cancelled" class="text-lg font-extrabold leading-tight tabular-nums drop-shadow-xs">0</div>
+              <div class="text-[10px] font-bold uppercase tracking-wide text-rose-50">Cancelled</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upcoming Advance Orders Strip -->
+        <div id="upcoming-strip" class="pt-2 border-t border-slate-100 flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <span class="text-[11px] font-semibold text-slate-500 shrink-0 flex items-center gap-1">
+            <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-emerald-600"></i>
+            Upcoming:
+          </span>
+          <div id="upcoming-pills" class="flex items-center gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Filter Bar: B2B/B2C, Status, Search -->
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <div class="flex bg-white p-1 rounded-xl border border-slate-200 shadow-sm shrink-0">
+          <button data-type="ALL" class="type-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition cursor-pointer">All (<span id="cnt-all">0</span>)</button>
+          <button data-type="B2B" class="type-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">B2B (<span id="cnt-b2b">0</span>)</button>
+          <button data-type="B2C" class="type-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">B2C (<span id="cnt-b2c">0</span>)</button>
+        </div>
+
+        <div class="flex-1 flex gap-2">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="search-orders" placeholder="Search customer, phone, or product..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <select id="filter-status" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="ALL">All Status</option>
+            <option value="Confirmed">Confirmed</option>
+            <option value="Pending">Pending</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Select All Confirmed Helper -->
+      <div class="flex items-center justify-between px-1">
+        <label class="flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer select-none">
+          <input type="checkbox" id="select-all-confirmed" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+          <span>Select all Confirmed orders on screen</span>
+        </label>
+        <button id="btn-quick-phone-order" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 cursor-pointer">
+          <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+          <span>+ Add Phone / Manual Order</span>
+        </button>
+      </div>
+
+      <!-- Orders List Container -->
+      <div id="orders-list" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== VIEW 2: QUICK ORDER FORM ==================== -->
+    <section id="view-order-form" class="hidden max-w-xl mx-auto">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-emerald-50 border-b border-emerald-100 px-5 py-4">
+          <h2 class="text-base font-bold text-emerald-950 flex items-center gap-2">
+            <i data-lucide="clipboard-list" class="w-5 h-5 text-emerald-700"></i>
+            <span>Quick Order Form</span>
+          </h2>
+          <p class="text-xs text-emerald-800/80 mt-0.5">For customer self-booking via WhatsApp link or quick Phone Call entry.</p>
+        </div>
+
+        <form id="quick-order-form" class="p-5 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Name *</label>
+              <input type="text" id="form-cust-name" required placeholder="e.g., Acme Retail / John Doe" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Phone / WhatsApp Number *</label>
+              <input type="tel" id="form-cust-phone" required placeholder="e.g., 9876543210" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+
+          <!-- Live B2B Match Indicator -->
+          <div id="form-b2b-badge" class="hidden px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 text-xs font-medium text-blue-800 flex items-center gap-2">
+            <i data-lucide="building-2" class="w-4 h-4 text-blue-600"></i>
+            <span>Matched in Master List: Automatically tagged as <strong>B2B Customer</strong></span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Delivery / Production Date *</label>
+              <input type="date" id="form-delivery-date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Order Source &amp; Number</label>
+              <div class="flex gap-1.5">
+                <select id="form-source" class="flex-1 px-2.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="WhatsApp Form">WhatsApp Form</option>
+                  <option value="Phone Call">Phone Call</option>
+                  <option value="WhatsApp Text">WhatsApp Text</option>
+                </select>
+                <select id="form-device" class="w-28 px-2 py-2 rounded-xl border border-slate-300 text-xs bg-slate-50 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="Android #1">Android #1</option>
+                  <option value="iOS #2">iOS #2</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Product Line Items -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="block text-xs font-semibold text-slate-700">Order Items *</label>
+              <button type="button" id="btn-add-form-item" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 cursor-pointer">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Add Another Product</span>
+              </button>
+            </div>
+            <div id="form-items-container" class="space-y-2"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Initial Status</label>
+            <div class="flex gap-2">
+              <label class="flex-1 cursor-pointer">
+                <input type="radio" name="form-status" value="Confirmed" checked class="sr-only peer" />
+                <div class="text-center py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">Confirmed</div>
+              </label>
+              <label class="flex-1 cursor-pointer">
+                <input type="radio" name="form-status" value="Pending" class="sr-only peer" />
+                <div class="text-center py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 peer-checked:bg-amber-500 peer-checked:text-white peer-checked:border-amber-500 transition">Pending</div>
+              </label>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-[#075E54] hover:bg-[#064e46] text-white font-semibold text-sm shadow-sm flex items-center justify-center gap-2 transition cursor-pointer">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span>Submit Order</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: MASTER DATA (PRODUCTS & B2B) ==================== -->
+    <section id="view-master-data" class="hidden space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+        <!-- Product Master List -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="package" class="w-4 h-4 text-emerald-600"></i>
+                <span>Product Master List</span>
+              </h3>
+              <p class="text-[11px] text-slate-500">Used to match orders &amp; dropdown items</p>
+            </div>
+            <label class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer flex items-center gap-1">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>Upload CSV/TXT</span>
+              <input type="file" id="upload-products-file" accept=".csv,.txt" class="hidden" />
+            </label>
+          </div>
+
+          <div class="flex gap-2">
+            <input type="text" id="new-product-name" placeholder="Product name (e.g., Cotton Shirt)" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input type="text" id="new-product-unit" placeholder="Unit (pcs)" class="w-20 px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button id="btn-add-product" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">Add</button>
+          </div>
+
+          <div id="master-products-list" class="max-h-64 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl"></div>
+        </div>
+
+        <!-- B2B Customer Master List -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="building-2" class="w-4 h-4 text-blue-600"></i>
+                <span>B2B Customer List</span>
+              </h3>
+              <p class="text-[11px] text-slate-500">Unlisted customers are auto-tagged B2C</p>
+            </div>
+            <label class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer flex items-center gap-1">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>Upload CSV/TXT</span>
+              <input type="file" id="upload-b2b-file" accept=".csv,.txt" class="hidden" />
+            </label>
+          </div>
+
+          <div class="flex gap-2">
+            <input type="text" id="new-b2b-name" placeholder="Business / Client Name" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input type="text" id="new-b2b-phone" placeholder="Phone (opt.)" class="w-28 px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button id="btn-add-b2b" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">Add</button>
+          </div>
+
+          <div id="master-b2b-list" class="max-h-64 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl"></div>
+        </div>
+      </div>
+
+      <!-- Google Drive / Google Sheet Connection Settings -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="sheet" class="w-4 h-4 text-emerald-600"></i>
+              <span>Google Sheet Live Sync</span>
+            </h3>
+            <p class="text-[11px] text-slate-500">Connected to OrderFlow_Database on Google Drive</p>
+          </div>
+          <span id="sync-status-badge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">Not synced yet</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Google Sheet ID</label>
+            <input type="text" id="gsheet-id-input" placeholder="Google Sheet ID" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Apps Script Web App URL (for 2-way Save)</label>
+            <input type="url" id="gsheet-script-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-save-gsheet" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">Save &amp; Sync Now</button>
+          <a id="link-open-gsheet" href="https://docs.google.com/spreadsheets/d/1IQUWMJWgvlAcVgmM-N5dhPHaUT5O2VqNUCE_Duyi22s/edit" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span>Open Google Sheet</span>
+          </a>
+          <button id="btn-copy-customer-link" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
+            <i data-lucide="link" class="w-3.5 h-3.5"></i>
+            <span>Copy Customer Order Link</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Production WhatsApp Settings & Reset -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div class="flex-1 w-full sm:w-auto">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Production Team WhatsApp Number (with Country Code, optional)</label>
+          <div class="flex gap-2">
+            <input type="tel" id="prod-wa-number" placeholder="e.g., 919876543210 (leave blank to pick chat in WhatsApp)" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button id="btn-save-wa-number" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold cursor-pointer">Save</button>
+          </div>
+        </div>
+        <button id="btn-reset-demo" class="px-3 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold cursor-pointer shrink-0">
+          Reset Sample Data
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Sticky Bottom Action Bar (Dashboard Only) -->
+  <div id="bottom-action-bar" class="fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-4 py-3 z-20 shadow-2xl">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="text-xs font-bold text-white"><span id="selected-count" class="text-emerald-400 tabular-nums">0</span> Confirmed Orders Selected</div>
+        <div id="selected-units-label" class="text-[11px] text-slate-400 truncate">Select confirmed orders to dispatch to production</div>
+      </div>
+      <button id="btn-send-production" class="btn-3d px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#25D366] via-emerald-400 to-teal-400 hover:brightness-105 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-2 border-b-4 border-emerald-700 cursor-pointer shrink-0">
+        <i data-lucide="send" class="w-4 h-4"></i>
+        <span>Send to Production</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 1: PASTE / IMPORT WHATSAPP CHATS ==================== -->
+  <div id="modal-paste" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+          <i data-lucide="file-text" class="w-4 h-4 text-emerald-600"></i>
+          <span>Import WhatsApp Text or .TXT Export</span>
+        </h3>
+        <button id="btn-close-paste" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 overflow-y-auto">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Upload one or more WhatsApp .TXT chat exports</label>
+          <input type="file" id="import-txt-files" accept=".txt" multiple class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100" />
+        </div>
+        <div class="relative flex py-1 items-center">
+          <div class="flex-grow border-t border-slate-200"></div>
+          <span class="flex-shrink mx-3 text-[11px] font-semibold text-slate-400">OR PASTE TEXT MESSAGE</span>
+          <div class="flex-grow border-t border-slate-200"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Name</label>
+            <input type="text" id="paste-cust-name" placeholder="e.g., Metro Mart" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Delivery Date</label>
+            <input type="date" id="paste-delivery-date" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Paste WhatsApp Message</label>
+          <textarea id="paste-raw-text" rows="4" placeholder="Example: Please send 10 Cotton T-Shirt (M) and 5 Denim Jacket for 10th Dec" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        </div>
+        <button id="btn-process-paste" class="w-full py-2.5 rounded-xl bg-[#075E54] hover:bg-[#064e46] text-white text-xs font-bold cursor-pointer">
+          Parse &amp; Add Order
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: PRODUCTION WHATSAPP PREVIEW ==================== -->
+  <div id="modal-production" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="bg-[#075E54] text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="message-circle" class="w-5 h-5 text-emerald-300"></i>
+          <div>
+            <h3 class="text-sm font-bold">Production Team Summary</h3>
+            <p class="text-[11px] text-emerald-100/80">Ready to send via WhatsApp</p>
+          </div>
+        </div>
+        <button id="btn-close-production" class="p-1 rounded-lg hover:bg-white/15 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 overflow-y-auto">
+        <pre id="production-preview-text" class="bg-[#ECE5DD] text-slate-900 p-3.5 rounded-xl text-xs whitespace-pre-wrap font-sans leading-relaxed border border-slate-200 max-h-72 overflow-y-auto"></pre>
+        <div class="flex gap-2">
+          <button id="btn-copy-summary" class="flex-1 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>Copy Text</span>
+          </button>
+          <a id="btn-open-whatsapp" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span>Open WhatsApp</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed top-16 right-4 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2">
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Done</span>
+  </div>
+
+  <script>
+    (function () {
+      const TODAY = new Date().toLocaleDateString('en-CA');
+      const STORAGE_KEY = 'orderflow_app_state_v2';
+      const DEFAULT_SHEET_ID = '1IQUWMJWgvlAcVgmM-N5dhPHaUT5O2VqNUCE_Duyi22s';
+
+      const DEFAULT_PRODUCTS = [{"id": "p1", "pid": "", "name": "Black Wheat Sourdough 400gms", "unit": "pcs", "mrp": 345}, {"id": "p2", "pid": "", "name": "Black Wheat Sourdough 700gms", "unit": "pcs", "mrp": 630}, {"id": "p3", "pid": "", "name": "Corn Pepper & Mozzarella Sourdough 400gms", "unit": "pcs", "mrp": 290}, {"id": "p4", "pid": "", "name": "Corn Pepper & Mozzarella Sourdough 700gms", "unit": "pcs", "mrp": 485}, {"id": "p5", "pid": "", "name": "Cranberry & Walnut Sourdough 400gms", "unit": "pcs", "mrp": 310}, {"id": "p6", "pid": "", "name": "Cranberry & Walnut Sourdough 700gms", "unit": "pcs", "mrp": 505}, {"id": "p7", "pid": "", "name": "Fresh Jalapeños & Cheddar Sourdough 400gms", "unit": "pcs", "mrp": 310}, {"id": "p8", "pid": "", "name": "Fresh Jalapeños & Cheddar Sourdough 700gms", "unit": "pcs", "mrp": 505}, {"id": "p9", "pid": "P009", "name": "Multigrain Seed Sourdough 400gms", "unit": "pcs", "mrp": 290}, {"id": "p10", "pid": "P076", "name": "Multigrain Sourdough 700gms", "unit": "pcs", "mrp": 255}, {"id": "p11", "pid": "", "name": "Olive Za’atar & Feta Sourdough 400gms", "unit": "pcs", "mrp": 310}, {"id": "p12", "pid": "", "name": "Olive Za’atar & Feta Sourdough 700gms", "unit": "pcs", "mrp": 505}, {"id": "p13", "pid": "", "name": "Rosemary & Kalamata Olive Sourdough 400gms", "unit": "pcs", "mrp": 310}, {"id": "p14", "pid": "", "name": "Rosemary & Kalamata Olive Sourdough 700gms", "unit": "pcs", "mrp": 505}, {"id": "p15", "pid": "P015", "name": "Country Loaf 400 gms", "unit": "pcs", "mrp": 195}, {"id": "p16", "pid": "P016", "name": "Country Loaf Sourdough 700gms", "unit": "pcs", "mrp": 370}, {"id": "p17", "pid": "", "name": "Black Wheat Focaccia", "unit": "pcs", "mrp": 345}, {"id": "p18", "pid": "", "name": "Caramelised Onion Olive Cheddar Focaccia", "unit": "pcs", "mrp": 290}, {"id": "p19", "pid": "", "name": "Confit Garlic Cherry Tomato Olive Focaccia", "unit": "pcs", "mrp": 290}, {"id": "p20", "pid": "", "name": "Onion Tomato Capsicum Focaccia", "unit": "pcs", "mrp": 290}, {"id": "p21", "pid": "", "name": "Multigrain Flour Bread 500gms", "unit": "pcs", "mrp": 220}, {"id": "p22", "pid": "", "name": "Gluten-Free Bread 350gms", "unit": "pcs", "mrp": 300}, {"id": "p23", "pid": "", "name": "Multigrain Gluten-Free Bread 350gms", "unit": "pcs", "mrp": 300}, {"id": "p24", "pid": "", "name": "Brioche Bread 500gms", "unit": "pcs", "mrp": 400}, {"id": "p25", "pid": "P025", "name": "Shokupan Bread 500gms", "unit": "pcs", "mrp": 335}, {"id": "p26", "pid": "P026", "name": "Brioche Burger Buns", "unit": "pcs", "mrp": 70}, {"id": "p27", "pid": "P027", "name": "Burger Buns", "unit": "pcs", "mrp": null}, {"id": "p28", "pid": "P028", "name": "Korean Buns", "unit": "pcs", "mrp": null}, {"id": "p29", "pid": "P029", "name": "Slider Buns", "unit": "pcs", "mrp": null}, {"id": "p30", "pid": "P030", "name": "veg burger buns", "unit": "pcs", "mrp": 45}, {"id": "p31", "pid": "P032", "name": "French Loaf", "unit": "pcs", "mrp": 115}, {"id": "p32", "pid": "P033", "name": "Bagel", "unit": "pcs", "mrp": 55}, {"id": "p33", "pid": "P034", "name": "Blueberry Bagel", "unit": "pcs", "mrp": 90}, {"id": "p34", "pid": "", "name": "Cinnamon Raisin Bagel", "unit": "pcs", "mrp": 90}, {"id": "p35", "pid": "P036", "name": "Everything Bagels (Jain)", "unit": "pcs", "mrp": 90}, {"id": "p36", "pid": "P037", "name": "Multigrain Bagel", "unit": "pcs", "mrp": 90}, {"id": "p37", "pid": "P038", "name": "Plain Bagel", "unit": "pcs", "mrp": 70}, {"id": "p38", "pid": "P039", "name": "Croissant", "unit": "pcs", "mrp": 230}, {"id": "p39", "pid": "P040", "name": "Croissant (85gms)", "unit": "pcs", "mrp": null}, {"id": "p40", "pid": "P041", "name": "Croissant Butter", "unit": "pcs", "mrp": null}, {"id": "p41", "pid": "P042", "name": "Croissant Margerine", "unit": "pcs", "mrp": null}, {"id": "p42", "pid": "P043", "name": "Pain au Chocolat", "unit": "pcs", "mrp": 230}, {"id": "p43", "pid": "", "name": "Pain au Suisse", "unit": "pcs", "mrp": 230}, {"id": "p44", "pid": "P045", "name": "Biscoff Danish", "unit": "pcs", "mrp": null}, {"id": "p45", "pid": "P046", "name": "Blueberry Danish", "unit": "pcs", "mrp": null}, {"id": "p46", "pid": "P047", "name": "Danish", "unit": "pcs", "mrp": null}, {"id": "p47", "pid": "P048", "name": "Danish Shell", "unit": "pcs", "mrp": null}, {"id": "p48", "pid": "", "name": "Fruit Danish", "unit": "pcs", "mrp": 230}, {"id": "p49", "pid": "P050", "name": "Plain Danish with cream", "unit": "pcs", "mrp": null}, {"id": "p50", "pid": "P051", "name": "Strawberry danish", "unit": "pcs", "mrp": null}, {"id": "p51", "pid": "", "name": "Cinnamon Roll", "unit": "pcs", "mrp": 205}, {"id": "p52", "pid": "", "name": "Chocolate Bambolini", "unit": "pcs", "mrp": 140}, {"id": "p53", "pid": "", "name": "Custard Bambolini", "unit": "pcs", "mrp": 140}, {"id": "p54", "pid": "", "name": "Strawberry Bambolini", "unit": "pcs", "mrp": 140}, {"id": "p55", "pid": "", "name": "Vanilla Bambolini", "unit": "pcs", "mrp": 140}, {"id": "p56", "pid": "", "name": "Chocolate Doughnut", "unit": "pcs", "mrp": 140}, {"id": "p57", "pid": "", "name": "Cinnamon & Sugar Doughnut", "unit": "pcs", "mrp": 80}, {"id": "p58", "pid": "P059", "name": "Blueberry Tart", "unit": "pcs", "mrp": null}, {"id": "p59", "pid": "P060", "name": "Chocolate Tart", "unit": "pcs", "mrp": null}, {"id": "p60", "pid": "P061", "name": "Lemon Tart", "unit": "pcs", "mrp": null}, {"id": "p61", "pid": "P062", "name": "Mango Tart", "unit": "pcs", "mrp": null}, {"id": "p62", "pid": "P063", "name": "Brownie", "unit": "pcs", "mrp": 170}, {"id": "p63", "pid": "P064", "name": "Brownie callebut", "unit": "pcs", "mrp": 170}, {"id": "p64", "pid": "P065", "name": "chocolate brownie for shake", "unit": "pcs", "mrp": null}, {"id": "p65", "pid": "P066", "name": "Biscoff Cheesecake", "unit": "pcs", "mrp": 400}, {"id": "p66", "pid": "P067", "name": "Tiramisu", "unit": "pcs", "mrp": 290}, {"id": "p67", "pid": "P068", "name": "Chocolate Biscotti", "unit": "pcs", "mrp": 10}, {"id": "p68", "pid": "P069", "name": "Pita Dough", "unit": "pcs", "mrp": null}, {"id": "p69", "pid": "", "name": "Chocolate Éclair", "unit": "pcs", "mrp": 230}, {"id": "p70", "pid": "P071", "name": "Hot Dog", "unit": "pcs", "mrp": null}, {"id": "p71", "pid": "", "name": "Papparoti", "unit": "pcs", "mrp": 90}, {"id": "p72", "pid": "P073", "name": "Soft Rolls", "unit": "pcs", "mrp": null}, {"id": "p73", "pid": "P074", "name": "Tinned Sourgdough", "unit": "pcs", "mrp": null}, {"id": "p74", "pid": "P077", "name": "Plain Cheesecake", "unit": "pcs", "mrp": 265}, {"id": "p75", "pid": "", "name": "Brownie 1kg Slab", "unit": "pcs", "mrp": 1700}, {"id": "p76", "pid": "P079", "name": "Baguette", "unit": "pcs", "mrp": null}, {"id": "p77", "pid": "", "name": "Plain Focaccia (Italian Seasoning)", "unit": "pcs", "mrp": 290}, {"id": "p78", "pid": "", "name": "Tiramisu 1kg", "unit": "pcs", "mrp": 2000}, {"id": "p79", "pid": "P082", "name": "Everything Bagel", "unit": "pcs", "mrp": 90}, {"id": "p80", "pid": "", "name": "1 kg Callebut brownie", "unit": "pcs", "mrp": 2040}, {"id": "p81", "pid": "", "name": "chiken puff", "unit": "pcs", "mrp": 110}, {"id": "p82", "pid": "", "name": "WHITE ECLAIRS", "unit": "pcs", "mrp": 215}, {"id": "p83", "pid": "", "name": "TIRAMISU 500 GM", "unit": "pcs", "mrp": 1300}, {"id": "p84", "pid": "", "name": "Country loaf 700 gms", "unit": "pcs", "mrp": null}, {"id": "p85", "pid": "", "name": "multigrain begal", "unit": "pcs", "mrp": null}, {"id": "p86", "pid": "", "name": "Plain focaccia", "unit": "pcs", "mrp": null}, {"id": "p87", "pid": "", "name": "Korean cream cheese buns", "unit": "pcs", "mrp": null}, {"id": "p88", "pid": "", "name": "PLAIN BEGAL", "unit": "pcs", "mrp": null}];
+
+      const DEFAULT_B2B = [{"id": "b1", "name": "Amar Foods (Pure Beans)", "phone": ""}, {"id": "b2", "name": "Artth Cafe", "phone": ""}, {"id": "b3", "name": "Aurum", "phone": ""}, {"id": "b4", "name": "Basta", "phone": ""}, {"id": "b5", "name": "Blue Basin Origins Ahmedabad", "phone": ""}, {"id": "b6", "name": "Blue Basin Origins Mumbai", "phone": ""}, {"id": "b7", "name": "Brew 13", "phone": ""}, {"id": "b8", "name": "C&C", "phone": ""}, {"id": "b9", "name": "Casaro", "phone": ""}, {"id": "b10", "name": "Fitoor", "phone": ""}, {"id": "b11", "name": "J&J", "phone": ""}, {"id": "b12", "name": "Marco 360", "phone": ""}, {"id": "b13", "name": "Retail Shelf", "phone": ""}, {"id": "b14", "name": "Salad Republic", "phone": ""}, {"id": "b15", "name": "Shaka", "phone": ""}, {"id": "b16", "name": "Vikram Agencies", "phone": ""}, {"id": "b17", "name": "Yumming", "phone": ""}, {"id": "b18", "name": "TAZA EGG DEPOT", "phone": ""}, {"id": "b19", "name": "House of failures", "phone": ""}, {"id": "b20", "name": "Chesseria Foods", "phone": ""}, {"id": "b21", "name": "SOUL BREW", "phone": ""}];
+
+      const DEFAULT_ORDERS = [
+        {
+          id: 'ord-101',
+          customerName: 'Amar Foods (Pure Beans)',
+          phone: '9876501122',
+          customerType: 'B2B',
+          source: 'WhatsApp Form',
+          devices: ['Android #1', 'iOS #2'],
+          orderDate: '2026-12-06',
+          deliveryDate: '2026-12-06',
+          status: 'Confirmed',
+          selected: true,
+          items: [
+            { product: 'Shokupan Bread 500gms', qty: 10, unit: 'pcs' },
+            { product: 'Country Loaf Sourdough 700gms', qty: 8, unit: 'pcs' },
+            { product: 'Croissant', qty: 24, unit: 'pcs' }
+          ]
+        },
+        {
+          id: 'ord-102',
+          customerName: 'Priya Sharma',
+          phone: '9898112233',
+          customerType: 'B2C',
+          source: 'WhatsApp Form',
+          devices: ['iOS #2'],
+          orderDate: '2026-12-06',
+          deliveryDate: '2026-12-06',
+          status: 'Confirmed',
+          selected: true,
+          items: [
+            { product: 'Tiramisu', qty: 2, unit: 'pcs' },
+            { product: 'Plain Bagel', qty: 4, unit: 'pcs' }
+          ]
+        },
+        {
+          id: 'ord-103',
+          customerName: 'Basta',
+          phone: '9724055667',
+          customerType: 'B2B',
+          source: 'Phone Call',
+          devices: ['Android #1'],
+          orderDate: '2026-12-06',
+          deliveryDate: '2026-12-06',
+          status: 'Pending',
+          selected: false,
+          items: [
+            { product: 'Brioche Burger Buns', qty: 40, unit: 'pcs' },
+            { product: 'Pain au Chocolat', qty: 15, unit: 'pcs' }
+          ]
+        },
+        {
+          id: 'ord-104',
+          customerName: 'Kiran Patel',
+          phone: '9811044556',
+          customerType: 'B2C',
+          source: 'WhatsApp Text',
+          devices: ['Android #1'],
+          orderDate: '2026-12-06',
+          deliveryDate: '2026-12-06',
+          status: 'Cancelled',
+          selected: false,
+          items: [
+            { product: 'Brownie', qty: 2, unit: 'pcs' }
+          ]
+        },
+        {
+          id: 'ord-105',
+          customerName: 'Fitoor',
+          phone: '9825012345',
+          customerType: 'B2B',
+          source: 'WhatsApp Form',
+          devices: ['Android #1'],
+          orderDate: '2026-12-06',
+          deliveryDate: '2026-12-10',
+          status: 'Confirmed',
+          selected: true,
+          items: [
+            { product: 'Biscoff Cheesecake', qty: 4, unit: 'pcs' },
+            { product: 'Tiramisu', qty: 12, unit: 'pcs' }
+          ]
+        },
+        {
+          id: 'ord-106',
+          customerName: 'Marco 360',
+          phone: '9911223344',
+          customerType: 'B2B',
+          source: 'Phone Call',
+          devices: ['iOS #2'],
+          orderDate: '2026-12-06',
+          deliveryDate: '2026-12-12',
+          status: 'Confirmed',
+          selected: true,
+          items: [
+            { product: 'Plain Bagel', qty: 30, unit: 'pcs' },
+            { product: 'Lemon Tart', qty: 20, unit: 'pcs' }
+          ]
+        }
+      ];
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.orders)) {
+              if (!parsed.sheetId) parsed.sheetId = DEFAULT_SHEET_ID;
+              return parsed;
+            }
+          }
+        } catch (e) {}
+        return {
+          products: JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)),
+          b2bCustomers: JSON.parse(JSON.stringify(DEFAULT_B2B)),
+          orders: JSON.parse(JSON.stringify(DEFAULT_ORDERS)),
+          prodWaNumber: '',
+          sheetId: DEFAULT_SHEET_ID,
+          scriptUrl: ''
+        };
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      let state = loadState();
+      const urlParams = new URLSearchParams(window.location.search);
+      const IS_CUSTOMER_MODE = urlParams.get('mode') === 'order' || window.location.hash === '#order';
+      const paramScript = urlParams.get('script');
+      if (paramScript) {
+        state.scriptUrl = paramScript;
+        saveState();
+      }
+      const paramSheet = urlParams.get('sheet');
+      if (paramSheet) {
+        state.sheetId = paramSheet;
+        saveState();
+      }
+      let activeTab = 'dashboard';
+      let selectedDate = TODAY;
+      let typeFilter = 'ALL';
+      let statusFilter = 'ALL';
+      let searchQuery = '';
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        toast.classList.remove('hidden');
+        setTimeout(() => toast.classList.add('hidden'), 2600);
+      }
+
+      function normalizePhone(p) {
+        return String(p || '').replace(/\D/g, '').slice(-10);
+      }
+
+      function detectCustomerType(name, phone) {
+        const cleanName = (name || '').trim().toLowerCase();
+        const cleanPhone = normalizePhone(phone);
+        const matched = state.b2bCustomers.some(b => {
+          const bName = (b.name || '').trim().toLowerCase();
+          const bPhone = normalizePhone(b.phone);
+          return (cleanName && bName && (cleanName === bName || cleanName.includes(bName) || bName.includes(cleanName))) ||
+                 (cleanPhone && bPhone && cleanPhone === bPhone);
+        });
+        return matched ? 'B2B' : 'B2C';
+      }
+
+      function formatShortDate(iso) {
+        if (!iso) return '';
+        const parts = iso.split('-');
+        if (parts.length !== 3) return iso;
+        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        return `${parts[2]} ${months[parseInt(parts[1], 10) - 1] || parts[1]}`;
+      }
+
+      function getFilteredOrders() {
+        return state.orders.filter(ord => {
+          if (selectedDate && ord.deliveryDate !== selectedDate) return false;
+          if (typeFilter !== 'ALL' && ord.customerType !== typeFilter) return false;
+          if (statusFilter !== 'ALL' && ord.status !== statusFilter) return false;
+          if (searchQuery) {
+            const q = searchQuery.toLowerCase();
+            const inCust = (ord.customerName || '').toLowerCase().includes(q) || (ord.phone || '').includes(q);
+            const inItems = ord.items.some(it => it.product.toLowerCase().includes(q));
+            if (!inCust && !inItems) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderUpcomingStrip() {
+        const counts = {};
+        state.orders.forEach(o => {
+          if (o.deliveryDate > TODAY && o.status !== 'Cancelled') {
+            counts[o.deliveryDate] = (counts[o.deliveryDate] || 0) + 1;
+          }
+        });
+        const dates = Object.keys(counts).sort();
+        const container = document.getElementById('upcoming-pills');
+        if (!dates.length) {
+          container.innerHTML = '<span class="text-[11px] text-slate-400">No upcoming advance bookings</span>';
+          return;
+        }
+        container.innerHTML = dates.map(d => {
+          const active = selectedDate === d;
+          return `<button data-jump-date="${d}" class="jump-date-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 transition cursor-pointer ${active ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'}">
+            ${formatShortDate(d)} (${counts[d]})
+          </button>`;
+        }).join('');
+        container.querySelectorAll('.jump-date-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedDate = btn.getAttribute('data-jump-date');
+            document.getElementById('dashboard-date').value = selectedDate;
+            renderDashboard();
+          });
+        });
+      }
+
+      function renderDashboard() {
+        const dateMatched = state.orders.filter(o => !selectedDate || o.deliveryDate === selectedDate);
+        document.getElementById('kpi-confirmed').textContent = dateMatched.filter(o => o.status === 'Confirmed').length;
+        document.getElementById('kpi-pending').textContent = dateMatched.filter(o => o.status === 'Pending').length;
+        document.getElementById('kpi-cancelled').textContent = dateMatched.filter(o => o.status === 'Cancelled').length;
+
+        document.getElementById('cnt-all').textContent = dateMatched.length;
+        document.getElementById('cnt-b2b').textContent = dateMatched.filter(o => o.customerType === 'B2B').length;
+        document.getElementById('cnt-b2c').textContent = dateMatched.filter(o => o.customerType === 'B2C').length;
+
+        renderUpcomingStrip();
+
+        const filtered = getFilteredOrders();
+        const listEl = document.getElementById('orders-list');
+
+        if (!filtered.length) {
+          listEl.innerHTML = `
+            <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+              <p class="text-sm font-semibold text-slate-700">No orders found for ${selectedDate ? formatShortDate(selectedDate) : 'selected filters'}</p>
+              <p class="text-xs text-slate-400 mt-1">Try another date, or add a new order from the Order Form.</p>
+            </div>`;
+        } else {
+          listEl.innerHTML = filtered.map(ord => {
+            const isAdvance = ord.deliveryDate > ord.orderDate;
+            const typeBadge = ord.customerType === 'B2B'
+              ? '<span class="px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-xs">B2B</span>'
+              : '<span class="px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-gradient-to-r from-fuchsia-500 to-purple-600 text-white shadow-xs">B2C</span>';
+
+            const sourceColor = ord.source === 'Phone Call' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+            const statusStyle = {
+              Confirmed: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+              Pending: 'bg-amber-100 text-amber-800 border-amber-200',
+              Cancelled: 'bg-rose-100 text-rose-800 border-rose-200'
+            }[ord.status] || 'bg-slate-100 text-slate-700';
+
+            const itemsHtml = ord.items.map(it =>
+              `<div class="flex items-center justify-between text-xs py-1 border-b border-slate-50 last:border-0">
+                <span class="font-medium text-slate-700">${it.product}</span>
+                <span class="font-bold text-slate-900">${it.qty} ${it.unit || 'pcs'}</span>
+              </div>`
+            ).join('');
+
+            return `
+              <div class="glass-card rounded-2xl border ${ord.selected && ord.status === 'Confirmed' ? 'border-emerald-400 ring-2 ring-emerald-200/60' : 'border-slate-200/80'} p-4 digital-shadow hover:border-emerald-300 transition">
+                <div class="flex items-start gap-3">
+                  <input type="checkbox" data-ord-check="${ord.id}" ${ord.selected && ord.status === 'Confirmed' ? 'checked' : ''} ${ord.status !== 'Confirmed' ? 'disabled' : ''} class="ord-checkbox mt-1 w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 disabled:opacity-30 cursor-pointer" />
+                  <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <h4 class="text-sm font-bold text-slate-900 truncate">${ord.customerName}</h4>
+                        ${typeBadge}
+                      </div>
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${statusStyle}">${ord.status}</span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 mt-1">
+                      <span class="flex items-center gap-1"><i data-lucide="phone" class="w-3 h-3"></i> ${ord.phone}</span>
+                      <span class="px-1.5 py-0.5 rounded border text-[10px] font-medium ${sourceColor}">${ord.source}</span>
+                      ${(ord.devices && ord.devices.length > 1)
+                        ? `<span class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-semibold">Deduplicated: ${ord.devices.join(' + ')} (1 Order)</span>`
+                        : (ord.devices && ord.devices.length === 1 ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-medium">${ord.devices[0]}</span>` : '')}
+                      <span>Delivery: <strong class="text-slate-700">${formatShortDate(ord.deliveryDate)}</strong></span>
+                      ${isAdvance ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-semibold">Advance Booking</span>' : ''}
+                    </div>
+
+                    <div class="mt-2.5 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">
+                      ${itemsHtml}
+                    </div>
+
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5">
+                        <button data-status-id="${ord.id}" data-new-status="Confirmed" class="status-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${ord.status === 'Confirmed' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-emerald-50'}">Confirm</button>
+                        <button data-status-id="${ord.id}" data-new-status="Pending" class="status-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${ord.status === 'Pending' ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-600 hover:bg-amber-50'}">Pending</button>
+                        <button data-status-id="${ord.id}" data-new-status="Cancelled" class="status-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${ord.status === 'Cancelled' ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-rose-50'}">Cancel</button>
+                      </div>
+                      <button data-delete-id="${ord.id}" class="delete-ord-btn text-[11px] text-slate-400 hover:text-rose-600 px-2 py-1 cursor-pointer">Delete</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Bind order card listeners
+        listEl.querySelectorAll('.ord-checkbox').forEach(cb => {
+          cb.addEventListener('change', () => {
+            const id = cb.getAttribute('data-ord-check');
+            const ord = state.orders.find(o => o.id === id);
+            if (ord) {
+              ord.selected = cb.checked;
+              saveState();
+              updateBottomBar();
+            }
+          });
+        });
+
+        listEl.querySelectorAll('.status-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-status-id');
+            const st = btn.getAttribute('data-new-status');
+            const ord = state.orders.find(o => o.id === id);
+            if (ord) {
+              ord.status = st;
+              ord.selected = (st === 'Confirmed');
+              saveState();
+              renderDashboard();
+              pushOrderToAppsScript('updateStatus', { id: ord.id, status: st });
+              showToast(`Order marked as ${st}`);
+            }
+          });
+        });
+
+        listEl.querySelectorAll('.delete-ord-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-delete-id');
+            state.orders = state.orders.filter(o => o.id !== id);
+            saveState();
+            pushOrderToAppsScript('deleteOrder', { id });
+            renderDashboard();
+            showToast('Order removed');
+          });
+        });
+
+        updateBottomBar();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function updateBottomBar() {
+        const visibleConfirmedSelected = getFilteredOrders().filter(o => o.status === 'Confirmed' && o.selected);
+        let totalUnits = 0;
+        visibleConfirmedSelected.forEach(o => o.items.forEach(i => totalUnits += Number(i.qty || 0)));
+        document.getElementById('selected-count').textContent = visibleConfirmedSelected.length;
+        document.getElementById('selected-units-label').textContent = visibleConfirmedSelected.length
+          ? `Total ${totalUnits} units ready for production`
+          : 'Select confirmed orders to dispatch to production';
+
+        const allVisibleConfirmed = getFilteredOrders().filter(o => o.status === 'Confirmed');
+        const allChecked = allVisibleConfirmed.length > 0 && allVisibleConfirmed.every(o => o.selected);
+        document.getElementById('select-all-confirmed').checked = allChecked;
+      }
+
+      // ==================== ORDER FORM LOGIC ====================
+      function createFormItemRow() {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2';
+        const options = state.products.map(p => `<option value="${p.name}" data-unit="${p.unit || 'pcs'}">${p.name} (${p.unit || 'pcs'})</option>`).join('');
+        row.innerHTML = `
+          <select class="form-item-product flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            ${options}
+          </select>
+          <input type="number" min="1" value="1" class="form-item-qty w-20 px-2.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-center focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <button type="button" class="btn-remove-item p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        `;
+        row.querySelector('.btn-remove-item').addEventListener('click', () => {
+          const container = document.getElementById('form-items-container');
+          if (container.children.length > 1) row.remove();
+        });
+        return row;
+      }
+
+      function renderOrderFormItems() {
+        const container = document.getElementById('form-items-container');
+        container.innerHTML = '';
+        container.appendChild(createFormItemRow());
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function checkFormB2BMatch() {
+        const name = document.getElementById('form-cust-name').value;
+        const phone = document.getElementById('form-cust-phone').value;
+        const badge = document.getElementById('form-b2b-badge');
+        if (detectCustomerType(name, phone) === 'B2B') {
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+
+      // ==================== MASTER DATA LOGIC ====================
+      function renderMasterData() {
+        const pList = document.getElementById('master-products-list');
+        pList.innerHTML = state.products.map(p => `
+          <div class="px-3 py-2 flex items-center justify-between text-xs">
+            <span class="font-medium text-slate-800">${p.name} <span class="text-slate-400">(${p.unit || 'pcs'})</span></span>
+            <button data-del-prod="${p.id}" class="del-prod-btn text-slate-400 hover:text-rose-600 cursor-pointer">Remove</button>
+          </div>
+        `).join('') || '<div class="p-3 text-xs text-slate-400 text-center">No products added</div>';
+
+        pList.querySelectorAll('.del-prod-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-del-prod');
+            state.products = state.products.filter(p => p.id !== id);
+            saveState();
+            renderMasterData();
+            renderOrderFormItems();
+          });
+        });
+
+        const bList = document.getElementById('master-b2b-list');
+        bList.innerHTML = state.b2bCustomers.map(b => `
+          <div class="px-3 py-2 flex items-center justify-between text-xs">
+            <div>
+              <span class="font-semibold text-slate-800">${b.name}</span>
+              ${b.phone ? `<span class="text-slate-400 ml-1">(${b.phone})</span>` : ''}
+            </div>
+            <button data-del-b2b="${b.id}" class="del-b2b-btn text-slate-400 hover:text-rose-600 cursor-pointer">Remove</button>
+          </div>
+        `).join('') || '<div class="p-3 text-xs text-slate-400 text-center">No B2B customers added</div>';
+
+        bList.querySelectorAll('.del-b2b-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-del-b2b');
+            state.b2bCustomers = state.b2bCustomers.filter(b => b.id !== id);
+            reclassifyAllOrders();
+            saveState();
+            renderMasterData();
+            renderDashboard();
+          });
+        });
+
+        document.getElementById('prod-wa-number').value = state.prodWaNumber || '';
+        document.getElementById('gsheet-id-input').value = state.sheetId || DEFAULT_SHEET_ID;
+        document.getElementById('gsheet-script-url').value = state.scriptUrl || '';
+        const openLink = document.getElementById('link-open-gsheet');
+        if (openLink) openLink.href = `https://docs.google.com/spreadsheets/d/${state.sheetId || DEFAULT_SHEET_ID}/edit`;
+      }
+
+      function reclassifyAllOrders() {
+        state.orders.forEach(o => {
+          o.customerType = detectCustomerType(o.customerName, o.phone);
+        });
+      }
+
+      // ==================== GOOGLE SHEETS SYNC ====================
+      function parseGvizJson(json) {
+        const cols = (json.table.cols || []).map(c => (c.label || c.id || '').trim());
+        const rows = (json.table.rows || []).map(r => (r.c || []).map(cell => cell ? (cell.f !== undefined && cell.v instanceof Object ? cell.f : (cell.v ?? '')) : ''));
+        return { cols, rows };
+      }
+
+      function fetchGvizJsonp(sheetId, sheetName) {
+        return new Promise((resolve, reject) => {
+          const cbName = '__gvizCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+          const script = document.createElement('script');
+          const timer = setTimeout(() => {
+            cleanup();
+            reject(new Error('JSONP timeout'));
+          }, 8000);
+          function cleanup() {
+            clearTimeout(timer);
+            try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+            if (script.parentNode) script.parentNode.removeChild(script);
+          }
+          window[cbName] = function (json) {
+            cleanup();
+            if (!json || json.status === 'error') {
+              reject(new Error('GVIZ JSONP error'));
+            } else {
+              resolve(parseGvizJson(json));
+            }
+          };
+          script.onerror = function () {
+            cleanup();
+            reject(new Error('JSONP script load error'));
+          };
+          script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=responseHandler:${cbName}&headers=1&sheet=${encodeURIComponent(sheetName)}`;
+          document.head.appendChild(script);
+        });
+      }
+
+      async function fetchGvizSheet(sheetId, sheetName) {
+        try {
+          const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(sheetName)}`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const text = await res.text();
+          const match = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);?/);
+          if (!match) throw new Error('Invalid GVIZ response');
+          return parseGvizJson(JSON.parse(match[1]));
+        } catch (e) {
+          return await fetchGvizJsonp(sheetId, sheetName);
+        }
+      }
+
+      async function syncFromGoogleSheet(silent) {
+        const sid = (state.sheetId || DEFAULT_SHEET_ID).trim();
+        if (!sid) return;
+        const badge = document.getElementById('sync-status-badge');
+        if (badge) {
+          badge.textContent = 'Syncing...';
+          badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800';
+        }
+        try {
+          const [ordData, prodData, b2bData] = await Promise.all([
+            fetchGvizSheet(sid, 'Orders'),
+            fetchGvizSheet(sid, 'Products'),
+            fetchGvizSheet(sid, 'B2B_Clients')
+          ]);
+
+          if (prodData.rows.length) {
+            state.products = prodData.rows
+              .filter(r => r[1])
+              .map((r, idx) => ({
+                id: 'p-' + (r[0] || idx),
+                pid: String(r[0] || ''),
+                name: String(r[1]).trim(),
+                unit: String(r[2] || 'pcs').trim(),
+                mrp: r[3] ? Number(String(r[3]).replace(/[^0-9.]/g, '')) : null
+              }));
+          }
+
+          if (b2bData.rows.length) {
+            state.b2bCustomers = b2bData.rows
+              .filter(r => r[1])
+              .map((r, idx) => ({
+                id: String(r[0] || ('b-' + idx)),
+                name: String(r[1]).trim(),
+                phone: String(r[2] || '').trim()
+              }));
+          }
+
+          if (ordData.rows.length) {
+            const sheetOrders = ordData.rows
+              .filter(r => r[0] && r[3])
+              .map(r => {
+                let items = [];
+                try { items = JSON.parse(r[9] || '[]'); } catch (e) { items = [{ product: String(r[9] || ''), qty: 1, unit: 'pcs' }]; }
+                const status = String(r[8] || 'Confirmed').trim();
+                return {
+                  id: String(r[0]).trim(),
+                  orderDate: String(r[1] || TODAY).trim().slice(0, 10),
+                  deliveryDate: String(r[2] || TODAY).trim().slice(0, 10),
+                  customerName: String(r[3]).trim(),
+                  phone: String(r[4] || '').trim(),
+                  customerType: String(r[5] || detectCustomerType(r[3], r[4])).trim(),
+                  source: String(r[6] || 'WhatsApp Form').trim(),
+                  devices: String(r[7] || '').split(',').map(s => s.trim()).filter(Boolean),
+                  status,
+                  selected: status === 'Confirmed',
+                  items
+                };
+              });
+            if (sheetOrders.length) state.orders = sheetOrders;
+          }
+
+          saveState();
+          renderOrderFormItems();
+          renderMasterData();
+          renderDashboard();
+          if (badge) {
+            badge.textContent = 'Synced ✓';
+            badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800';
+          }
+          if (!silent) showToast('Synced with Google Sheet!');
+        } catch (err) {
+          if (badge) {
+            badge.textContent = 'Local Mode (Share Sheet to Sync)';
+            badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600';
+          }
+          if (!silent) showToast('Could not read Sheet: ensure it is shared as Viewer');
+        }
+      }
+
+      async function pushOrderToAppsScript(action, payload) {
+        const url = (state.scriptUrl || '').trim();
+        if (!url) return;
+        try {
+          await fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action, ...payload })
+          });
+        } catch (e) {}
+      }
+
+      // ==================== TAB SWITCHING ====================
+      function switchTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const isMatch = btn.getAttribute('data-tab') === tab;
+          btn.classList.toggle('border-emerald-300', isMatch);
+          btn.classList.toggle('text-white', isMatch);
+          btn.classList.toggle('font-semibold', isMatch);
+          btn.classList.toggle('border-transparent', !isMatch);
+          btn.classList.toggle('text-emerald-100/80', !isMatch);
+        });
+        document.getElementById('view-dashboard').classList.toggle('hidden', tab !== 'dashboard');
+        document.getElementById('view-order-form').classList.toggle('hidden', tab !== 'order-form');
+        document.getElementById('view-master-data').classList.toggle('hidden', tab !== 'master-data');
+        document.getElementById('bottom-action-bar').classList.toggle('hidden', tab !== 'dashboard');
+        if (tab === 'dashboard') renderDashboard();
+        if (tab === 'master-data') renderMasterData();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // ==================== PARSE WHATSAPP TEXT ====================
+      function getItemsSignature(items) {
+        return (items || [])
+          .map(i => `${String(i.product || '').trim().toLowerCase()}:${Number(i.qty || 1)}`)
+          .sort()
+          .join('|');
+      }
+
+      function addOrMergeOrder(newOrd) {
+        const newName = (newOrd.customerName || '').trim().toLowerCase();
+        const newPhone = normalizePhone(newOrd.phone);
+        const newSig = getItemsSignature(newOrd.items);
+
+        const existing = state.orders.find(o => {
+          if (o.status === 'Cancelled') return false;
+          if (o.deliveryDate !== newOrd.deliveryDate) return false;
+          const oName = (o.customerName || '').trim().toLowerCase();
+          const oPhone = normalizePhone(o.phone);
+          const sameCust = (newName && oName && newName === oName) || (newPhone && oPhone && newPhone === oPhone);
+          if (!sameCust) return false;
+          return getItemsSignature(o.items) === newSig;
+        });
+
+        if (existing) {
+          existing.devices = existing.devices || [];
+          (newOrd.devices || []).forEach(d => {
+            if (d && !existing.devices.includes(d)) existing.devices.push(d);
+          });
+          if (newOrd.status === 'Confirmed' && existing.status === 'Pending') {
+            existing.status = 'Confirmed';
+            existing.selected = true;
+          }
+          return { merged: true, order: existing };
+        }
+        state.orders.unshift(newOrd);
+        return { merged: false, order: newOrd };
+      }
+
+      function parseRawOrderText(text, custName, delivDate, sourceLabel) {
+        const lines = text.split(/\n|,/).map(l => l.trim()).filter(Boolean);
+        const foundItems = [];
+        lines.forEach(line => {
+          const lower = line.toLowerCase();
+          state.products.forEach(p => {
+            const pLower = p.name.toLowerCase();
+            if (lower.includes(pLower) || lower.includes(pLower.split('(')[0].trim())) {
+              const numMatch = line.match(/(\d+)/);
+              const qty = numMatch ? parseInt(numMatch[1], 10) : 1;
+              foundItems.push({ product: p.name, qty, unit: p.unit || 'pcs' });
+            }
+          });
+        });
+        if (!foundItems.length) {
+          foundItems.push({ product: text.slice(0, 60), qty: 1, unit: 'item' });
+        }
+        const name = (custName || '').trim() || 'WhatsApp Customer';
+        const cType = detectCustomerType(name, '');
+        const res = addOrMergeOrder({
+          id: 'ord-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+          customerName: name,
+          phone: 'N/A',
+          customerType: cType,
+          source: sourceLabel || 'WhatsApp Text',
+          devices: ['Android #1'],
+          orderDate: TODAY,
+          deliveryDate: delivDate || TODAY,
+          status: 'Pending',
+          selected: false,
+          items: foundItems
+        });
+        pushOrderToAppsScript('upsertOrder', { order: res.order });
+        return res;
+      }
+
+      // ==================== EVENT LISTENERS ====================
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+
+      document.getElementById('dashboard-date').value = TODAY;
+      document.getElementById('form-delivery-date').value = TODAY;
+      document.getElementById('paste-delivery-date').value = TODAY;
+
+      document.getElementById('dashboard-date').addEventListener('change', e => {
+        selectedDate = e.target.value;
+        renderDashboard();
+      });
+
+      document.getElementById('btn-show-all-dates').addEventListener('click', () => {
+        selectedDate = '';
+        document.getElementById('dashboard-date').value = '';
+        renderDashboard();
+      });
+
+      document.querySelectorAll('.type-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          typeFilter = btn.getAttribute('data-type');
+          document.querySelectorAll('.type-filter-btn').forEach(b => {
+            const active = b.getAttribute('data-type') === typeFilter;
+            b.classList.toggle('bg-slate-900', active);
+            b.classList.toggle('text-white', active);
+            b.classList.toggle('text-slate-600', !active);
+          });
+          renderDashboard();
+        });
+      });
+
+      document.getElementById('filter-status').addEventListener('change', e => {
+        statusFilter = e.target.value;
+        renderDashboard();
+      });
+
+      document.getElementById('search-orders').addEventListener('input', e => {
+        searchQuery = e.target.value.trim();
+        renderDashboard();
+      });
+
+      document.getElementById('select-all-confirmed').addEventListener('change', e => {
+        const checked = e.target.checked;
+        getFilteredOrders().forEach(o => {
+          if (o.status === 'Confirmed') o.selected = checked;
+        });
+        saveState();
+        renderDashboard();
+      });
+
+      document.getElementById('btn-quick-phone-order').addEventListener('click', () => {
+        document.getElementById('form-source').value = 'Phone Call';
+        switchTab('order-form');
+      });
+
+      // Order Form Events
+      document.getElementById('btn-add-form-item').addEventListener('click', () => {
+        document.getElementById('form-items-container').appendChild(createFormItemRow());
+        if (window.lucide) lucide.createIcons();
+      });
+
+      document.getElementById('form-cust-name').addEventListener('input', checkFormB2BMatch);
+      document.getElementById('form-cust-phone').addEventListener('input', checkFormB2BMatch);
+
+      document.getElementById('quick-order-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('form-cust-name').value.trim();
+        const phone = document.getElementById('form-cust-phone').value.trim();
+        const delivDate = document.getElementById('form-delivery-date').value || TODAY;
+        const source = document.getElementById('form-source').value;
+        const device = document.getElementById('form-device').value;
+        const status = document.querySelector('input[name="form-status"]:checked').value;
+
+        const items = [];
+        document.querySelectorAll('#form-items-container > div').forEach(row => {
+          const sel = row.querySelector('.form-item-product');
+          const qty = parseInt(row.querySelector('.form-item-qty').value, 10) || 1;
+          const unit = sel.options[sel.selectedIndex]?.getAttribute('data-unit') || 'pcs';
+          items.push({ product: sel.value, qty, unit });
+        });
+
+        const cType = detectCustomerType(name, phone);
+        const res = addOrMergeOrder({
+          id: 'ord-' + Date.now(),
+          customerName: name,
+          phone,
+          customerType: cType,
+          source,
+          devices: [device],
+          orderDate: TODAY,
+          deliveryDate: delivDate,
+          status,
+          selected: status === 'Confirmed',
+          items
+        });
+        saveState();
+        e.target.reset();
+        document.getElementById('form-delivery-date').value = delivDate;
+        document.getElementById('form-b2b-badge').classList.add('hidden');
+        renderOrderFormItems();
+        if (!IS_CUSTOMER_MODE) {
+          selectedDate = delivDate;
+          document.getElementById('dashboard-date').value = delivDate;
+          switchTab('dashboard');
+        }
+        pushOrderToAppsScript('upsertOrder', { order: res.order });
+        showToast(res.merged
+          ? `Duplicate detected (${device}) — kept as 1 single order!`
+          : `Order saved (${cType}) for ${formatShortDate(delivDate)}`);
+      });
+
+      // Master Data Events
+      document.getElementById('btn-add-product').addEventListener('click', () => {
+        const name = document.getElementById('new-product-name').value.trim();
+        const unit = document.getElementById('new-product-unit').value.trim() || 'pcs';
+        if (!name) return;
+        state.products.push({ id: 'p-' + Date.now(), name, unit });
+        document.getElementById('new-product-name').value = '';
+        document.getElementById('new-product-unit').value = '';
+        saveState();
+        renderMasterData();
+        renderOrderFormItems();
+        showToast('Product added');
+      });
+
+      document.getElementById('btn-add-b2b').addEventListener('click', () => {
+        const name = document.getElementById('new-b2b-name').value.trim();
+        const phone = document.getElementById('new-b2b-phone').value.trim();
+        if (!name) return;
+        state.b2bCustomers.push({ id: 'b-' + Date.now(), name, phone });
+        document.getElementById('new-b2b-name').value = '';
+        document.getElementById('new-b2b-phone').value = '';
+        reclassifyAllOrders();
+        saveState();
+        renderMasterData();
+        showToast('B2B customer added & orders updated');
+      });
+
+      document.getElementById('upload-products-file').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const lines = ev.target.result.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          let added = 0;
+          lines.forEach((line, idx) => {
+            if (idx === 0 && line.toLowerCase().includes('product')) return;
+            const [name, unit] = line.split(',').map(s => s.trim());
+            if (name) {
+              state.products.push({ id: 'p-' + Date.now() + '-' + idx, name, unit: unit || 'pcs' });
+              added++;
+            }
+          });
+          saveState();
+          renderMasterData();
+          renderOrderFormItems();
+          showToast(`Imported ${added} products`);
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('upload-b2b-file').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const lines = ev.target.result.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          let added = 0;
+          lines.forEach((line, idx) => {
+            if (idx === 0 && line.toLowerCase().includes('name')) return;
+            const [name, phone] = line.split(',').map(s => s.trim());
+            if (name) {
+              state.b2bCustomers.push({ id: 'b-' + Date.now() + '-' + idx, name, phone: phone || '' });
+              added++;
+            }
+          });
+          reclassifyAllOrders();
+          saveState();
+          renderMasterData();
+          showToast(`Imported ${added} B2B customers`);
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-save-wa-number').addEventListener('click', () => {
+        state.prodWaNumber = document.getElementById('prod-wa-number').value.replace(/\D/g, '');
+        saveState();
+        showToast('Production WhatsApp number saved');
+      });
+
+      document.getElementById('btn-sync-sheet').addEventListener('click', () => syncFromGoogleSheet(false));
+      document.getElementById('btn-copy-customer-link').addEventListener('click', () => {
+        const base = window.location.href.split('?')[0].split('#')[0];
+        const params = new URLSearchParams();
+        params.set('mode', 'order');
+        if (state.scriptUrl) params.set('script', state.scriptUrl);
+        if (state.sheetId && state.sheetId !== DEFAULT_SHEET_ID) params.set('sheet', state.sheetId);
+        const link = `${base}?${params.toString()}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(link).then(() => showToast('Customer Order Link copied!')).catch(() => fallbackCopy(link));
+        } else {
+          fallbackCopy(link);
+        }
+      });
+
+      document.getElementById('btn-save-gsheet').addEventListener('click', () => {
+        state.sheetId = document.getElementById('gsheet-id-input').value.trim() || DEFAULT_SHEET_ID;
+        state.scriptUrl = document.getElementById('gsheet-script-url').value.trim();
+        saveState();
+        renderMasterData();
+        syncFromGoogleSheet(false);
+      });
+
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        state = {
+          products: JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)),
+          b2bCustomers: JSON.parse(JSON.stringify(DEFAULT_B2B)),
+          orders: JSON.parse(JSON.stringify(DEFAULT_ORDERS)),
+          prodWaNumber: ''
+        };
+        saveState();
+        renderMasterData();
+        renderOrderFormItems();
+        renderDashboard();
+        showToast('Sample data restored');
+      });
+
+      // Paste / Import Modal
+      document.getElementById('btn-open-paste').addEventListener('click', () => {
+        document.getElementById('modal-paste').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-paste').addEventListener('click', () => {
+        document.getElementById('modal-paste').classList.add('hidden');
+      });
+
+      document.getElementById('import-txt-files').addEventListener('change', e => {
+        const files = Array.from(e.target.files);
+        if (!files.length) return;
+        let processed = 0;
+        files.forEach(file => {
+          const reader = new FileReader();
+          reader.onload = ev => {
+            const custFromFilename = file.name.replace(/WhatsApp Chat with /i, '').replace(/\.txt$/i, '').trim();
+            parseRawOrderText(ev.target.result, custFromFilename, selectedDate || TODAY, 'WhatsApp Export');
+            processed++;
+            if (processed === files.length) {
+              saveState();
+              document.getElementById('modal-paste').classList.add('hidden');
+              renderDashboard();
+              showToast(`Imported ${files.length} chat file(s)`);
+            }
+          };
+          reader.readAsText(file);
+        });
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-process-paste').addEventListener('click', () => {
+        const raw = document.getElementById('paste-raw-text').value.trim();
+        if (!raw) return;
+        const cust = document.getElementById('paste-cust-name').value.trim();
+        const deliv = document.getElementById('paste-delivery-date').value || TODAY;
+        parseRawOrderText(raw, cust, deliv, 'WhatsApp Text');
+        saveState();
+        document.getElementById('paste-raw-text').value = '';
+        document.getElementById('paste-cust-name').value = '';
+        document.getElementById('modal-paste').classList.add('hidden');
+        selectedDate = deliv;
+        document.getElementById('dashboard-date').value = deliv;
+        renderDashboard();
+        showToast('Order parsed & added');
+      });
+
+      // Production Summary Modal
+      document.getElementById('btn-send-production').addEventListener('click', () => {
+        const selected = getFilteredOrders().filter(o => o.status === 'Confirmed' && o.selected);
+        if (!selected.length) {
+          showToast('Please select at least one Confirmed order');
+          return;
+        }
+        const totals = {};
+        let totalUnits = 0;
+        selected.forEach(o => {
+          o.items.forEach(it => {
+            const key = `${it.product} (${it.unit || 'pcs'})`;
+            totals[key] = (totals[key] || 0) + Number(it.qty || 0);
+            totalUnits += Number(it.qty || 0);
+          });
+        });
+
+        const dateLabel = selectedDate ? formatShortDate(selectedDate) : 'All Selected Dates';
+        let msg = `*Production List — ${dateLabel}*\n`;
+        msg += `Confirmed Orders: ${selected.length} (B2B: ${selected.filter(o => o.customerType === 'B2B').length}, B2C: ${selected.filter(o => o.customerType === 'B2C').length})\n\n`;
+        msg += `*Total Items Required:*\n`;
+        Object.keys(totals).forEach(k => {
+          msg += `• ${k}: *${totals[k]}*\n`;
+        });
+        msg += `\n*Total Units:* ${totalUnits}`;
+
+        document.getElementById('production-preview-text').textContent = msg;
+        const waBase = state.prodWaNumber ? `https://wa.me/${state.prodWaNumber}` : 'https://wa.me/';
+        document.getElementById('btn-open-whatsapp').href = `${waBase}?text=${encodeURIComponent(msg)}`;
+        document.getElementById('modal-production').classList.remove('hidden');
+      });
+
+      document.getElementById('btn-close-production').addEventListener('click', () => {
+        document.getElementById('modal-production').classList.add('hidden');
+      });
+
+      document.getElementById('btn-copy-summary').addEventListener('click', () => {
+        const text = document.getElementById('production-preview-text').textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('Summary copied!')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('Summary copied!'); } catch (e) {}
+        ta.remove();
+      }
+
+      // Export CSV
+      document.getElementById('btn-export-csv').addEventListener('click', () => {
+        const rows = [['Order ID', 'Order Date', 'Delivery Date', 'Customer Name', 'Phone', 'Type', 'Source', 'Status', 'Items']];
+        getFilteredOrders().forEach(o => {
+          const itemStr = o.items.map(i => `${i.product} x${i.qty}`).join('; ');
+          rows.push([o.id, o.orderDate, o.deliveryDate, o.customerName, o.phone, o.customerType, o.source, o.status, itemStr]);
+        });
+        const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `orders_${selectedDate || 'all'}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('CSV exported');
+      });
+
+      // Init
+      renderOrderFormItems();
+      renderMasterData();
+      renderDashboard();
+      if (IS_CUSTOMER_MODE) {
+        const nav = document.querySelector('header nav');
+        if (nav) nav.classList.add('hidden');
+        ['btn-sync-sheet', 'btn-open-paste', 'btn-export-csv'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add('hidden');
+        });
+        switchTab('order-form');
+      }
+      syncFromGoogleSheet(true);
+      if (!IS_CUSTOMER_MODE) {
+        setInterval(() => syncFromGoogleSheet(true), 60000);
+      }
+      if (window.lucide) lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
