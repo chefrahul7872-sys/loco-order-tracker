@@ -582,9 +582,9 @@
         return `${y}-${m}-${d}`;
       }
       if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-      const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
       if (dmy) {
-        const a = Number(dmy[1]), b = Number(dmy[2]), y = Number(dmy[3]);
+        const a = Number(dmy[1]), b = Number(dmy[2]), y = dmy[3].length === 2 ? 2000 + Number(dmy[3]) : Number(dmy[3]);
         const day = a > 12 ? a : a;
         const mon = a > 12 ? b : b;
         if (mon >= 1 && mon <= 12 && day >= 1 && day <= 31) {
@@ -887,11 +887,16 @@ function onEdit(e) {
       }
     }
 
+    function normItemKey(s) {
+      return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
     function getPendingEntry(type, id, name) {
       const list = state.pendingOrders || [];
+      const target = normItemKey(name);
       return list.find(p =>
         (type === 'food' && p.id && p.id === id) ||
-        (p.name && name && p.name.toLowerCase() === String(name).toLowerCase())
+        (target && normItemKey(p.name) === target)
       ) || null;
     }
 
@@ -1889,7 +1894,9 @@ function onEdit(e) {
         const qtyIdx = headers.findIndex(h => /ordered\s*qty|\bqty\b/i.test(h));
         const unitIdx = headers.findIndex(h => /unit/i.test(h));
         const statusIdx = headers.findIndex(h => /status/i.test(h));
+        const recIdx = headers.findIndex(h => /received/i.test(h));
         if (dateIdx < 0 || itemIdx < 0) return [];
+        const closedStatuses = new Set(['received', 'delivered', 'done', 'completed', 'complete', 'cancelled', 'canceled', 'closed']);
         for (let i = startIdx; i < table.rows.length; i++) {
           const r = table.rows[i];
           if (!r || !Array.isArray(r.c)) continue;
@@ -1897,15 +1904,18 @@ function onEdit(e) {
           const qc = qtyIdx >= 0 ? r.c[qtyIdx] : null;
           const uc = unitIdx >= 0 ? r.c[unitIdx] : null;
           const sc = statusIdx >= 0 ? r.c[statusIdx] : null;
+          const rc = recIdx >= 0 ? r.c[recIdx] : null;
           const dt = normalizeSheetDateStr(dc ? (dc.v ?? dc.f) : '');
-          const name = String(ic ? (ic.v ?? ic.f ?? '') : '').trim();
+          const name = String(ic ? (ic.v ?? ic.f ?? '') : '').trim().replace(/\s+/g, ' ');
           const qty = qc ? String(qc.f ?? qc.v ?? '').trim() : '';
           const unit = uc ? String(uc.v ?? uc.f ?? '').trim() : '';
           const rawStatus = sc ? String(sc.v ?? sc.f ?? '').trim().toLowerCase() : '';
-          const status = rawStatus || 'pending';
-          if (dt && name && status === 'pending') {
+          const ordNum = parseNumber(qc ? (qc.v ?? qc.f ?? 0) : 0);
+          const recNum = parseNumber(rc ? (rc.v ?? rc.f ?? 0) : 0);
+          const isFullyReceived = ordNum > 0 && recNum >= ordNum;
+          if (dt && name && !closedStatuses.has(rawStatus) && !isFullyReceived) {
             out.push({
-              key: `sheet:${name.toLowerCase()}:${dt}`,
+              key: `sheet:${normItemKey(name)}:${dt}`,
               type: 'food',
               id: 0,
               name,
