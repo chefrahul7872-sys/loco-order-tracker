@@ -1769,6 +1769,29 @@ function onEdit(e) {
       return parsed;
     }
 
+    function parseRawCsvRows(csvText) {
+      csvText = String(csvText || '').replace(/^\uFEFF/, '');
+      const rows = [];
+      let cur = '', inQuotes = false, row = [];
+      for (let i = 0; i < csvText.length; i++) {
+        const ch = csvText[i];
+        const next = csvText[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { cur += '"'; i++; }
+          else if (ch === '"') { inQuotes = false; }
+          else { cur += ch; }
+        } else {
+          if (ch === '"') { inQuotes = true; }
+          else if (ch === ',') { row.push(cur); cur = ''; }
+          else if (ch === '\r' && next === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; i++; }
+          else if (ch === '\n' || ch === '\r') { row.push(cur); rows.push(row); row = []; cur = ''; }
+          else { cur += ch; }
+        }
+      }
+      if (cur.length > 0 || row.length > 0) { row.push(cur); rows.push(row); }
+      return rows;
+    }
+
     function parseCsvText(csvText) {
       csvText = String(csvText || '').replace(/^\uFEFF/, '');
       const rows = [];
@@ -1929,8 +1952,9 @@ function onEdit(e) {
         }
         return out;
       };
+      let poDebug = '';
       try {
-        const res = await fetch(`https://docs.google.com/spreadsheets/d/${info.sheetId}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent('Purchase Orders')}&_t=${Date.now()}`);
+        const res = await fetch(`https://docs.google.com/spreadsheets/d/${info.sheetId}/gviz/tq?tqx=out:json&headers=3&sheet=${encodeURIComponent('Purchase Orders')}&_t=${Date.now()}`);
         if (res.ok) {
           const txt = await res.text();
           const m = txt.match(/setResponse\(([\s\S]*)\);?\s*$/);
@@ -1938,6 +1962,7 @@ function onEdit(e) {
             const json = JSON.parse(m[1]);
             if (json && json.table) {
               const orders = parsePoTable(json.table);
+              poDebug = `j:${(json.table.rows||[]).length}/${orders.length}`;
               if (orders.length > 0) return { ok: true, orders };
             }
           }
@@ -1948,15 +1973,19 @@ function onEdit(e) {
         if (csvRes.ok) {
           const csvTxt = await csvRes.text();
           if (!csvTxt.trim().startsWith('<!DOCTYPE') && !csvTxt.trim().startsWith('<html')) {
-            const rows = parseCsvText(csvTxt);
-            const hIdx = rows.findIndex(r => r.some(v => /order\s*date/i.test(v) || String(v).trim().toLowerCase() === 'date') && r.some(v => /item\s*name/i.test(v)));
+            const rows = parseRawCsvRows(csvTxt);
+            const hIdx = rows.findIndex(r => Array.isArray(r) && r.some(v => /order\s*date/i.test(v) || String(v).trim().toLowerCase() === 'date') && r.some(v => /item\s*name/i.test(v)));
             if (hIdx >= 0) {
               const hdrs = rows[hIdx].map(v => String(v || '').trim());
               const fakeTable = {
                 cols: hdrs.map(label => ({ label })),
                 rows: rows.slice(hIdx + 1).map(r => ({ c: r.map(v => ({ v })) }))
               };
-              return { ok: true, orders: parsePoTable(fakeTable) };
+              const csvOrders = parsePoTable(fakeTable);
+              poDebug += ` c:${rows.length}/${csvOrders.length}`;
+              if (csvOrders.length > 0) return { ok: true, orders: csvOrders };
+            } else {
+              poDebug += ` c:${rows.length}/noh`;
             }
           }
         }
@@ -1978,9 +2007,9 @@ function onEdit(e) {
           script.onerror = () => { if (!done) { done = true; clearTimeout(timer); cleanup(); reject(new Error('PO JSONP error')); } };
           document.head.appendChild(script);
         });
-        return { ok: true, orders: jsonpOrders };
+        return { ok: true, orders: jsonpOrders, debug: poDebug };
       } catch (e) {}
-      return { ok: false, orders: [] };
+      return { ok: false, orders: [], debug: poDebug };
     }
 
     function mergeSheetPurchaseOrders(sheetResult) {
@@ -2125,7 +2154,8 @@ function onEdit(e) {
         ]);
         mergeSheetPurchaseOrders(sheetPurchaseOrders);
         reconcilePendingOrdersWithSheet(parsed, stockAddedRows);
-        state.poSyncNote = sheetPurchaseOrders.ok ? `PO: ${(state.pendingOrders || []).length} pending` : 'PO: sync err';
+        const cnt = (state.pendingOrders || []).length;
+        state.poSyncNote = sheetPurchaseOrders.ok ? `PO: ${cnt} pending${cnt === 0 && sheetPurchaseOrders.debug ? ' (' + sheetPurchaseOrders.debug.trim() + ')' : ''}` : 'PO: sync err';
         state.syncError = '';
         initDefaultSelections(true);
         state.lastSynced = new Date().toLocaleTimeString('en-IN');
