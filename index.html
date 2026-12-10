@@ -451,6 +451,7 @@
       autoSaveEnabled: true,
       lastSynced: '',
       syncError: '',
+      poSyncNote: '',
       foodSelectionBackup: null,
       nfSelectionBackup: null
     };
@@ -1126,7 +1127,7 @@ function onEdit(e) {
         badge.textContent = state.syncError;
         badge.className = 'text-[11px] text-red-600 font-medium';
       } else if (state.lastSynced) {
-        badge.textContent = `Synced (${state.lastSynced})`;
+        badge.textContent = `Synced (${state.lastSynced})${state.poSyncNote ? ' • ' + state.poSyncNote : ''}`;
         badge.className = 'text-[11px] text-emerald-600 font-medium';
       } else {
         badge.textContent = 'Auto-sync enabled (every 30s)';
@@ -1960,6 +1961,25 @@ function onEdit(e) {
           }
         }
       } catch (e) {}
+      try {
+        const jsonpOrders = await new Promise((resolve, reject) => {
+          const cbName = '__gsheetPoCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+          const script = document.createElement('script');
+          let done = false;
+          const cleanup = () => { delete window[cbName]; if (script.parentNode) script.parentNode.removeChild(script); };
+          const timer = setTimeout(() => { if (!done) { done = true; cleanup(); reject(new Error('PO JSONP timeout')); } }, 10000);
+          window[cbName] = (resp) => {
+            if (done) return;
+            done = true; clearTimeout(timer); cleanup();
+            if (resp && resp.status === 'ok' && resp.table) resolve(parsePoTable(resp.table));
+            else reject(new Error('Invalid PO JSONP'));
+          };
+          script.src = `https://docs.google.com/spreadsheets/d/${info.sheetId}/gviz/tq?tqx=out:json;responseHandler:${cbName}&headers=0&sheet=${encodeURIComponent('Purchase Orders')}&_t=${Date.now()}`;
+          script.onerror = () => { if (!done) { done = true; clearTimeout(timer); cleanup(); reject(new Error('PO JSONP error')); } };
+          document.head.appendChild(script);
+        });
+        return { ok: true, orders: jsonpOrders };
+      } catch (e) {}
       return { ok: false, orders: [] };
     }
 
@@ -2105,6 +2125,7 @@ function onEdit(e) {
         ]);
         mergeSheetPurchaseOrders(sheetPurchaseOrders);
         reconcilePendingOrdersWithSheet(parsed, stockAddedRows);
+        state.poSyncNote = sheetPurchaseOrders.ok ? `PO: ${(state.pendingOrders || []).length} pending` : 'PO: sync err';
         state.syncError = '';
         initDefaultSelections(true);
         state.lastSynced = new Date().toLocaleTimeString('en-IN');
