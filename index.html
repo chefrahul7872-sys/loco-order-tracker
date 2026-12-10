@@ -582,6 +582,15 @@
         return `${y}-${m}-${d}`;
       }
       if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (dmy) {
+        const a = Number(dmy[1]), b = Number(dmy[2]), y = Number(dmy[3]);
+        const day = a > 12 ? a : a;
+        const mon = a > 12 ? b : b;
+        if (mon >= 1 && mon <= 12 && day >= 1 && day <= 31) {
+          return `${y}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        }
+      }
       const parsed = new Date(s);
       if (!isNaN(parsed.getTime())) return getLocalIsoDate(parsed);
       return '';
@@ -863,7 +872,7 @@ function onEdit(e) {
             return false;
           }
         }
-        if (p.type === 'food') {
+        if (p.type === 'food' && p.orderedAt !== 'Google Sheet' && !String(p.key || '').startsWith('sheet:')) {
           const match = parsedItems.find(it => it.id === p.id || it.name.toLowerCase() === String(p.name || '').toLowerCase());
           if (match && typeof match.new_stock_added === 'number' && match.new_stock_added > Number(p.baselineNewStockAdded || 0)) {
             clearedNames.push(p.name);
@@ -1864,21 +1873,22 @@ function onEdit(e) {
         const out = [];
         let startIdx = 0;
         let headers = cols;
-        if (headers.every(h => !h || /^[A-Z]+$/.test(h))) {
-          for (let rIdx = 0; rIdx < Math.min(5, table.rows.length); rIdx++) {
+        const hasCleanPoHeader = headers.some(h => /^order\s*date$/i.test(h)) && headers.some(h => /^item\s*name$/i.test(h));
+        if (!hasCleanPoHeader) {
+          for (let rIdx = 0; rIdx < Math.min(6, table.rows.length); rIdx++) {
             const rowVals = (table.rows[rIdx].c || []).map(c => c ? String(c.v ?? c.f ?? '').trim() : '');
-            if (rowVals.some(v => v.toLowerCase().includes('date')) && rowVals.some(v => v.toLowerCase().includes('item'))) {
+            if (rowVals.some(v => /^order\s*date$/i.test(v) || v.toLowerCase() === 'date') && rowVals.some(v => /item\s*name/i.test(v))) {
               headers = rowVals;
               startIdx = rIdx + 1;
               break;
             }
           }
         }
-        const dateIdx = headers.findIndex(h => h.toLowerCase().includes('date'));
-        const itemIdx = headers.findIndex(h => h.toLowerCase().includes('item'));
-        const qtyIdx = headers.findIndex(h => h.toLowerCase().includes('qty'));
-        const unitIdx = headers.findIndex(h => h.toLowerCase().includes('unit'));
-        const statusIdx = headers.findIndex(h => h.toLowerCase().includes('status'));
+        const dateIdx = headers.findIndex(h => /date/i.test(h));
+        const itemIdx = headers.findIndex(h => /item/i.test(h));
+        const qtyIdx = headers.findIndex(h => /ordered\s*qty|\bqty\b/i.test(h));
+        const unitIdx = headers.findIndex(h => /unit/i.test(h));
+        const statusIdx = headers.findIndex(h => /status/i.test(h));
         if (dateIdx < 0 || itemIdx < 0) return [];
         for (let i = startIdx; i < table.rows.length; i++) {
           const r = table.rows[i];
@@ -1887,11 +1897,12 @@ function onEdit(e) {
           const qc = qtyIdx >= 0 ? r.c[qtyIdx] : null;
           const uc = unitIdx >= 0 ? r.c[unitIdx] : null;
           const sc = statusIdx >= 0 ? r.c[statusIdx] : null;
-          const dt = normalizeSheetDateStr(dc ? (dc.f || dc.v) : '');
+          const dt = normalizeSheetDateStr(dc ? (dc.v ?? dc.f) : '');
           const name = String(ic ? (ic.v ?? ic.f ?? '') : '').trim();
-          const qty = qc ? String(qc.f || qc.v || '').trim() : '';
+          const qty = qc ? String(qc.f ?? qc.v ?? '').trim() : '';
           const unit = uc ? String(uc.v ?? uc.f ?? '').trim() : '';
-          const status = sc ? String(sc.v ?? sc.f ?? '').trim().toLowerCase() : 'pending';
+          const rawStatus = sc ? String(sc.v ?? sc.f ?? '').trim().toLowerCase() : '';
+          const status = rawStatus || 'pending';
           if (dt && name && status === 'pending') {
             out.push({
               key: `sheet:${name.toLowerCase()}:${dt}`,
@@ -1908,7 +1919,7 @@ function onEdit(e) {
         return out;
       };
       try {
-        const res = await fetch(`https://docs.google.com/spreadsheets/d/${info.sheetId}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent('Purchase Orders')}&_t=${Date.now()}`);
+        const res = await fetch(`https://docs.google.com/spreadsheets/d/${info.sheetId}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent('Purchase Orders')}&_t=${Date.now()}`);
         if (res.ok) {
           const txt = await res.text();
           const m = txt.match(/setResponse\(([\s\S]*)\);?\s*$/);
