@@ -1878,11 +1878,11 @@ function onEdit(e) {
         const out = [];
         let startIdx = 0;
         let headers = cols;
-        const hasCleanPoHeader = headers.some(h => /^order\s*date$/i.test(h)) && headers.some(h => /^item\s*name$/i.test(h));
+        const hasCleanPoHeader = headers.some(h => /order\s*date/i.test(h)) && headers.some(h => /item\s*name/i.test(h));
         if (!hasCleanPoHeader) {
-          for (let rIdx = 0; rIdx < Math.min(6, table.rows.length); rIdx++) {
+          for (let rIdx = 0; rIdx < Math.min(8, table.rows.length); rIdx++) {
             const rowVals = (table.rows[rIdx].c || []).map(c => c ? String(c.v ?? c.f ?? '').trim() : '');
-            if (rowVals.some(v => /^order\s*date$/i.test(v) || v.toLowerCase() === 'date') && rowVals.some(v => /item\s*name/i.test(v))) {
+            if (rowVals.some(v => /order\s*date/i.test(v) || v.toLowerCase() === 'date') && rowVals.some(v => /item\s*name/i.test(v))) {
               headers = rowVals;
               startIdx = rIdx + 1;
               break;
@@ -1935,7 +1935,28 @@ function onEdit(e) {
           const m = txt.match(/setResponse\(([\s\S]*)\);?\s*$/);
           if (m && m[1]) {
             const json = JSON.parse(m[1]);
-            if (json && json.table) return { ok: true, orders: parsePoTable(json.table) };
+            if (json && json.table) {
+              const orders = parsePoTable(json.table);
+              if (orders.length > 0) return { ok: true, orders };
+            }
+          }
+        }
+      } catch (e) {}
+      try {
+        const csvRes = await fetch(`https://docs.google.com/spreadsheets/d/${info.sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('Purchase Orders')}&_t=${Date.now()}`);
+        if (csvRes.ok) {
+          const csvTxt = await csvRes.text();
+          if (!csvTxt.trim().startsWith('<!DOCTYPE') && !csvTxt.trim().startsWith('<html')) {
+            const rows = parseCsvText(csvTxt);
+            const hIdx = rows.findIndex(r => r.some(v => /order\s*date/i.test(v) || String(v).trim().toLowerCase() === 'date') && r.some(v => /item\s*name/i.test(v)));
+            if (hIdx >= 0) {
+              const hdrs = rows[hIdx].map(v => String(v || '').trim());
+              const fakeTable = {
+                cols: hdrs.map(label => ({ label })),
+                rows: rows.slice(hIdx + 1).map(r => ({ c: r.map(v => ({ v })) }))
+              };
+              return { ok: true, orders: parsePoTable(fakeTable) };
+            }
           }
         }
       } catch (e) {}
@@ -1972,8 +1993,9 @@ function onEdit(e) {
         const out = [];
         let startIdx = 0;
         let headers = cols;
-        if (headers.every(h => !h || /^[A-Z]+$/.test(h))) {
-          for (let rIdx = 0; rIdx < Math.min(5, table.rows.length); rIdx++) {
+        const hasCleanSa = headers.some(h => /\bdate\b/i.test(h)) && headers.some(h => /item/i.test(h));
+        if (!hasCleanSa) {
+          for (let rIdx = 0; rIdx < Math.min(8, table.rows.length); rIdx++) {
             const rowVals = (table.rows[rIdx].c || []).map(c => c ? String(c.v ?? c.f ?? '').trim() : '');
             if (rowVals.some(v => v.toLowerCase() === 'date') && rowVals.some(v => v.toLowerCase().includes('item'))) {
               headers = rowVals;
@@ -1982,7 +2004,7 @@ function onEdit(e) {
             }
           }
         }
-        const dateIdx = headers.findIndex(h => h.toLowerCase() === 'date');
+        const dateIdx = headers.findIndex(h => /\bdate\b/i.test(h));
         const itemIdx = headers.findIndex(h => h.toLowerCase().includes('item'));
         const qtyIdx = headers.findIndex(h => h.toLowerCase().includes('qty'));
         if (dateIdx < 0 || itemIdx < 0 || qtyIdx < 0) return [];
