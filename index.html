@@ -49,7 +49,7 @@
           <img id="appLogoImg" src="" alt="Bakery Tracker Logo" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-2 border-red-200 shadow-md object-cover shrink-0" />
           <div>
             <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
-              Order & Stock List <span class="text-slate-400 font-normal text-sm ml-1">Live Bakery Tracker</span>
+              Order & Stock List <span class="text-slate-400 font-normal text-sm ml-1">Live Bakery Tracker v2.1</span>
             </h1>
             <p id="fileSourceLabel" class="text-xs sm:text-sm text-slate-500 mt-0.5">
               Live Google Sheet Sync Active
@@ -2000,10 +2000,13 @@ function onEdit(e) {
           window[cbName] = (resp) => {
             if (done) return;
             done = true; clearTimeout(timer); cleanup();
-            if (resp && resp.status === 'ok' && resp.table) resolve(parsePoTable(resp.table));
-            else reject(new Error('Invalid PO JSONP'));
+            if (resp && resp.status === 'ok' && resp.table) {
+              const ords = parsePoTable(resp.table);
+              poDebug += ` jp:${(resp.table.rows||[]).length}/${ords.length}`;
+              resolve(ords);
+            } else reject(new Error('Invalid PO JSONP'));
           };
-          script.src = `https://docs.google.com/spreadsheets/d/${info.sheetId}/gviz/tq?tqx=out:json;responseHandler:${cbName}&headers=0&sheet=${encodeURIComponent('Purchase Orders')}&_t=${Date.now()}`;
+          script.src = `https://docs.google.com/spreadsheets/d/${info.sheetId}/gviz/tq?tqx=out:json;responseHandler:${cbName}&headers=3&sheet=${encodeURIComponent('Purchase Orders')}&_t=${Date.now()}`;
           script.onerror = () => { if (!done) { done = true; clearTimeout(timer); cleanup(); reject(new Error('PO JSONP error')); } };
           document.head.appendChild(script);
         });
