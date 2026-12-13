@@ -608,10 +608,18 @@
       const list = Array.isArray(state.pendingOrders) ? [...state.pendingOrders] : [];
       const upsert = (entry) => {
         const idx = list.findIndex(p => p.key === entry.key || (p.name && entry.name && p.name.toLowerCase() === entry.name.toLowerCase()));
-        if (idx < 0) list.unshift(entry);
+        if (idx < 0) {
+          list.unshift(entry);
+        } else {
+          list[idx].lastRemindedAt = nowStr;
+          list[idx].reminderCount = (list[idx].reminderCount || 0) + 1;
+        }
       };
 
+      const sheetOrders = [];
+
       selectedFood.forEach(x => {
+        const existingPo = getPendingEntry('food', x.id, x.name);
         const rawQty = (state.selectedFoodIds[x.id]?.customOrder || getSuggestedOrder(x)).trim();
         upsert({
           key: `food:${x.id}:${orderDate}`,
@@ -624,54 +632,67 @@
           createdAtMs: Date.now(),
           baselineNewStockAdded: Number(x.new_stock_added || 0)
         });
+        if (existingPo) {
+          sheetOrders.push({
+            itemName: x.name,
+            orderDate: existingPo.orderDate || orderDate,
+            isReminder: true,
+            reminderText: `Reminder sent: ${nowStr}`
+          });
+        } else {
+          const num = parseFloat(rawQty);
+          let numericQty = '';
+          if (isFinite(num) && num > 0) {
+            if (/^eggs?$/i.test(x.name)) numericQty = Math.round(num * (x.pack_qty > 0 ? x.pack_qty : 30) * 100) / 100;
+            else if (x.pack_qty > 0) numericQty = Math.round(num * x.pack_qty * 100) / 100;
+            else numericQty = Math.round(num * 100) / 100;
+          }
+          sheetOrders.push({
+            itemName: x.name,
+            orderDate,
+            qty: numericQty,
+            isReminder: false,
+            notes: `Auto-saved from App (${formatOrderQty(x, rawQty)})`
+          });
+        }
       });
 
       selectedNonFood.forEach(x => {
-        const qty = String(x.orderQty || '').trim();
+        const existingPo = getPendingEntry('nonfood', x.id, x.name);
+        const rawQty = String(x.orderQty || '').trim();
         upsert({
           key: `nonfood:${x.id}:${orderDate}`,
           type: 'nonfood',
           id: x.id,
           name: x.name,
-          qtyLabel: qty || 'Ordered',
+          qtyLabel: rawQty || 'Ordered',
           orderDate,
           orderedAt: nowStr,
           createdAtMs: Date.now(),
           baselineNewStockAdded: null
         });
+        if (existingPo) {
+          sheetOrders.push({
+            itemName: x.name,
+            orderDate: existingPo.orderDate || orderDate,
+            isReminder: true,
+            reminderText: `Reminder sent: ${nowStr}`
+          });
+        } else {
+          const numMatch = rawQty.match(/^\d*\.?\d+/);
+          sheetOrders.push({
+            itemName: x.name,
+            orderDate,
+            qty: numMatch ? parseFloat(numMatch[0]) : (rawQty || 1),
+            isReminder: false,
+            notes: `Auto-saved Non-Food (${rawQty || 'Ordered'})`
+          });
+        }
       });
 
       state.pendingOrders = list;
       saveState();
       render();
-
-      const sheetOrders = [];
-      selectedFood.forEach(x => {
-        const rawQty = (state.selectedFoodIds[x.id]?.customOrder || getSuggestedOrder(x)).trim();
-        const num = parseFloat(rawQty);
-        let numericQty = '';
-        if (isFinite(num) && num > 0) {
-          if (/^eggs?$/i.test(x.name)) numericQty = Math.round(num * (x.pack_qty > 0 ? x.pack_qty : 30) * 100) / 100;
-          else if (x.pack_qty > 0) numericQty = Math.round(num * x.pack_qty * 100) / 100;
-          else numericQty = Math.round(num * 100) / 100;
-        }
-        sheetOrders.push({
-          itemName: x.name,
-          orderDate,
-          qty: numericQty,
-          notes: `Auto-saved from App (${formatOrderQty(x, rawQty)})`
-        });
-      });
-      selectedNonFood.forEach(x => {
-        const rawQty = String(x.orderQty || '').trim();
-        const numMatch = rawQty.match(/^\d*\.?\d+/);
-        sheetOrders.push({
-          itemName: x.name,
-          orderDate,
-          qty: numMatch ? parseFloat(numMatch[0]) : (rawQty || 1),
-          notes: `Auto-saved Non-Food (${rawQty || 'Ordered'})`
-        });
-      });
       autoSaveOrdersToSheet(sheetOrders);
     }
 
@@ -686,31 +707,51 @@
     }
     var orders = Array.isArray(data.orders) ? data.orders : [];
     var maxRows = sheet.getMaxRows();
-    var colB = sheet.getRange(4, 2, maxRows - 3, 1).getValues();
     var colA = sheet.getRange(4, 1, maxRows - 3, 1).getValues();
+    var colB = sheet.getRange(4, 2, maxRows - 3, 1).getValues();
+    var colF = sheet.getRange(4, 6, maxRows - 3, 1).getValues();
+    var colH = sheet.getRange(4, 8, maxRows - 3, 1).getValues();
     var nextRow = 4;
     while (nextRow <= maxRows && String(colB[nextRow - 4][0] || '').trim() !== '') {
       nextRow++;
     }
+    var tz = Session.getScriptTimeZone();
+    var nowLabel = Utilities.formatDate(new Date(), tz, 'dd MMM, hh:mm a');
     orders.forEach(function(o) {
       var itemName = String(o.itemName || '').trim();
       var orderDate = String(o.orderDate || '').trim();
       var qty = (o.qty !== undefined && o.qty !== null && o.qty !== '') ? o.qty : '';
       var notes = String(o.notes || 'Auto-saved from App').trim();
+      var isReminder = Boolean(o.isReminder);
+      var reminderText = String(o.reminderText || ('Reminder sent: ' + nowLabel)).trim();
       if (!itemName) return;
-      var dup = false;
+      var pendingRowIdx = -1;
+      var sameDateDup = false;
       for (var i = 0; i < colB.length; i++) {
         var existingName = String(colB[i][0] || '').trim().toLowerCase();
         if (!existingName) break;
+        var existingStatus = String(colF[i][0] || '').trim().toLowerCase();
         var existingDate = colA[i][0] instanceof Date
-          ? Utilities.formatDate(colA[i][0], Session.getScriptTimeZone(), 'yyyy-MM-dd')
+          ? Utilities.formatDate(colA[i][0], tz, 'yyyy-MM-dd')
           : String(colA[i][0] || '').trim().slice(0, 10);
-        if (existingName === itemName.toLowerCase() && existingDate === orderDate) {
-          dup = true;
-          break;
+        if (existingName === itemName.toLowerCase()) {
+          if (existingStatus === 'pending') {
+            pendingRowIdx = i;
+          }
+          if (existingDate === orderDate) {
+            sameDateDup = true;
+          }
         }
       }
-      if (dup) return;
+      if (pendingRowIdx >= 0) {
+        var targetRow = pendingRowIdx + 4;
+        var oldNotes = String(colH[pendingRowIdx][0] || '').trim();
+        var updatedNotes = oldNotes ? (oldNotes + ' | ' + reminderText) : reminderText;
+        sheet.getRange(targetRow, 8).setValue(updatedNotes);
+        colH[pendingRowIdx][0] = updatedNotes;
+        return;
+      }
+      if (isReminder || sameDateDup) return;
       sheet.getRange(nextRow, 1).setValue(orderDate ? new Date(orderDate + 'T00:00:00') : new Date());
       sheet.getRange(nextRow, 2).setValue(itemName);
       if (qty !== '') sheet.getRange(nextRow, 4).setValue(qty);
@@ -718,6 +759,8 @@
       sheet.getRange(nextRow, 8).setValue(notes);
       colB[nextRow - 4] = [itemName];
       colA[nextRow - 4] = [orderDate];
+      colF[nextRow - 4] = ['Pending'];
+      colH[nextRow - 4] = [notes];
       nextRow++;
     });
     return ContentService.createTextOutput(JSON.stringify({ ok: true }))
