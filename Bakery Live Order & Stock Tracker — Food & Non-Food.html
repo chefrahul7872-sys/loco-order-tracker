@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bakery Live Order & Stock Tracker — Food & Non-Food</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .row-enter {
+      animation: fadeSlide 0.2s ease-out;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased pb-24">
+  <div class="max-w-3xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6">
+
+    <!-- Header -->
+    <header class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 mb-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+            Order & Stock Tracker <span class="text-slate-400 font-normal text-sm ml-1">Live Bakery Tracker</span>
+          </h1>
+          <p id="fileSourceLabel" class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Live Google Sheet Sync Active
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="excelUpload" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium transition shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            <span>Upload Excel</span>
+          </label>
+          <input id="excelUpload" type="file" accept=".xlsx,.xls" class="hidden" />
+
+          <button id="whatsappBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition shadow-sm">
+            <span>Review &amp; Send WhatsApp</span>
+          </button>
+
+          <button id="copyRedBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-medium transition shadow-sm">
+            <span>Copy Order List</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary Counters -->
+      <div class="grid grid-cols-3 gap-2.5 mt-4">
+        <div class="rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-center">
+          <div id="countRed" class="text-xl sm:text-2xl font-bold text-red-700">0</div>
+          <div class="text-[11px] sm:text-xs font-medium text-red-600">Order Now (Red)</div>
+        </div>
+        <div class="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-center">
+          <div id="countSoon" class="text-xl sm:text-2xl font-bold text-amber-700">0</div>
+          <div class="text-[11px] sm:text-xs font-medium text-amber-700">Running Low</div>
+        </div>
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-center">
+          <div id="countOk" class="text-xl sm:text-2xl font-bold text-emerald-700">0</div>
+          <div class="text-[11px] sm:text-xs font-medium text-emerald-600">In Stock (OK)</div>
+        </div>
+      </div>
+
+      <!-- Live Sync & WhatsApp Settings Toggle -->
+      <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <button id="toggleSyncPanelBtn" type="button" class="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span>Google Sheet Live Sync &amp; WhatsApp Settings</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <span id="syncStatusBadge" class="text-[11px] text-slate-400">Live Sync On</span>
+          <button id="refreshNowBtn" type="button" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold transition">Refresh</button>
+        </div>
+      </div>
+
+      <!-- Collapsible Live Sync Panel -->
+      <div id="syncPanel" class="hidden mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+        <div>
+          <label for="gsheetUrlInput" class="block text-xs font-semibold text-slate-700 mb-1">
+            Google Sheet CSV Link (auto-updates mobile when edited on PC):
+          </label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="gsheetUrlInput" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv" class="flex-1 px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+            <button id="connectSheetBtn" type="button" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition shrink-0">
+              Enable Sync
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-slate-200">
+          <label for="waNumberInput" class="text-xs font-semibold text-slate-700 shrink-0">WhatsApp Number (optional):</label>
+          <input id="waNumberInput" type="tel" placeholder="e.g. 9198XXXXXXXX" class="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
+          <button id="saveWaBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium transition shrink-0">
+            Save Number
+          </button>
+        </div>
+      </div>
+    </header>
+
+        <!-- Pending Reminders Panel (Food + Non-Food Live Sync) -->
+    <section id="pendingRemindersBox" class="bg-amber-50/90 rounded-2xl border border-amber-200 shadow-sm p-3.5 sm:p-4 mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button id="toggleRemindersBtn" type="button" class="flex items-center gap-2 text-left">
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-500 text-white text-xs font-bold" id="pendingTotalBadge">0</span>
+          <div>
+            <div class="text-xs sm:text-sm font-bold text-amber-950">Pending Order Reminders (Food &amp; Non-Food)</div>
+            <div id="pendingSubLabel" class="text-[11px] text-amber-800">Syncing...</div>
+          </div>
+        </button>
+        <div class="flex items-center gap-1.5">
+          <button id="copyNfSheetRowsBtn" type="button" class="hidden px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold transition">Copy PO Rows</button>
+          <button id="toggleRemindersChevron" type="button" class="px-2 py-1 rounded-lg bg-white/80 hover:bg-white text-amber-900 text-[11px] font-semibold border border-amber-200 transition">View</button>
+        </div>
+      </div>
+      <div id="pendingRemindersBody" class="hidden mt-3 pt-3 border-t border-amber-200/80 space-y-2"></div>
+    </section>
+
+    <!-- Main Section Tabs: Food (Live) vs Non-Food (Order Qty Only) -->
+    <div class="grid grid-cols-2 gap-2 mb-4">
+      <button id="tabFoodBtn" type="button" class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition shadow-sm bg-slate-900 text-white">
+        1. Food Items (Live Stock)
+      </button>
+      <button id="tabNonFoodBtn" type="button" class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">
+        2. Non-Food &amp; Packaging (32)
+      </button>
+    </div>
+
+    <!-- Search & Filter Controls -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 mb-4 space-y-3">
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
+          <input id="searchInput" type="text" placeholder="Search item..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500 bg-slate-50 focus:bg-white transition" />
+        </div>
+        <div class="flex items-center justify-between sm:justify-end gap-2">
+          <button id="toggleQtyBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-50 transition">
+            Qty: On
+          </button>
+          <button id="resetBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-50 transition">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Food Filters -->
+      <div id="foodFilterBar" class="flex flex-wrap items-center gap-1.5">
+        <button data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-900 text-white">
+          All (by Stock)
+        </button>
+        <button data-filter="red" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-red-50 text-red-700 hover:bg-red-100">
+          Order Only (Red)
+        </button>
+        <button data-filter="soon" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-amber-50 text-amber-800 hover:bg-amber-100">
+          Low Stock
+        </button>
+        <button data-filter="ok" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+          In Stock (OK)
+        </button>
+      </div>
+
+      <!-- Non-Food Category Filters -->
+      <div id="nonFoodFilterBar" class="hidden flex flex-wrap items-center gap-1.5">
+        <button data-nf-cat="all" class="nf-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-900 text-white">All (32)</button>
+        <button data-nf-cat="Housekeeping" class="nf-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700">Housekeeping (10)</button>
+        <button data-nf-cat="Kitchen Supplies" class="nf-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700">Kitchen Supplies (6)</button>
+        <button data-nf-cat="Packaging" class="nf-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700">Packaging (14)</button>
+        <button data-nf-cat="Office Supplies" class="nf-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700">Office (2)</button>
+      </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <div id="listContainer" class="space-y-4"></div>
+
+    <!-- Sticky Bottom Combined Order Bar -->
+    <div class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-slate-200 shadow-lg z-40">
+      <div class="max-w-3xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <button id="openReviewSummaryBtn" type="button" class="text-left text-xs sm:text-sm font-semibold text-slate-800 hover:text-red-600 transition">
+          Selected: <span id="selectedSummary" class="text-red-600 underline decoration-dotted">0 Food + 0 Non-Food</span>
+        </button>
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button id="untickAllBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-700 border border-slate-200 text-xs font-semibold transition">
+            Untick All
+          </button>
+          <button id="bottomCopyBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            Copy
+          </button>
+          <button id="bottomWaBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+            Review &amp; Send
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Review Selected Items Modal (before sending to WhatsApp) -->
+    <div id="reviewModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[85vh] flex flex-col overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">Review Selected Items</h2>
+            <p id="reviewSubtitle" class="text-[11px] text-slate-500">Check your list and untick anything before sending.</p>
+          </div>
+          <button id="closeReviewBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 text-xs font-semibold">Close</button>
+        </div>
+        <div id="reviewBody" class="p-4 overflow-y-auto flex-1 space-y-4"></div>
+        <div class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+          <button id="reviewUntickAllBtn" type="button" class="px-3 py-2 rounded-lg bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-semibold transition">
+            Untick All
+          </button>
+          <div class="flex items-center gap-2">
+            <button id="reviewCopyBtn" type="button" class="px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+              Copy
+            </button>
+            <button id="reviewConfirmWaBtn" type="button" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+              Send on WhatsApp
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
+  </div>
+
+  <script>
+    const DEFAULT_ITEMS = [{"id": 1, "name": "Maida Diamond", "unit": "gms", "pack_qty": 50000.0, "remaining": 63540.21, "lowest": 10000.0, "status": "OK"}, {"id": 2, "name": "Swiss Bake T-65 20KG", "unit": "gms", "pack_qty": 20000.0, "remaining": 16531.5, "lowest": 10000.0, "status": "OK"}, {"id": 3, "name": "Gluten Free Flour", "unit": "gms", "pack_qty": 5000.0, "remaining": 10345.0, "lowest": 1000.0, "status": "OK"}, {"id": 4, "name": "Corn Flour", "unit": "gms", "pack_qty": 1000.0, "remaining": 273.6, "lowest": 50.0, "status": "OK"}, {"id": 5, "name": "Atta", "unit": "gms", "pack_qty": 5000.0, "remaining": 14100.0, "lowest": 3000.0, "status": "OK"}, {"id": 6, "name": "11 Grains Brot", "unit": "gms", "pack_qty": 5000.0, "remaining": 2100.0, "lowest": 500.0, "status": "OK"}, {"id": 7, "name": "Swiss Bake Flour T55", "unit": "gms", "pack_qty": 20000.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 8, "name": "Gluten Free Multiskorn Brot", "unit": "gms", "pack_qty": 5000.0, "remaining": 740.0, "lowest": 500.0, "status": "OK"}, {"id": 9, "name": "Black Wheat Flour", "unit": "gms", "pack_qty": 1500.0, "remaining": 0.0, "lowest": 500.0, "status": "REORDER"}, {"id": 10, "name": "Swissbake Breadmix 1080Rye 20KG", "unit": "gms", "pack_qty": 20000.0, "remaining": 17000.0, "lowest": 0.0, "status": "-"}, {"id": 11, "name": "Sourteig 25", "unit": "gms", "pack_qty": 5000.0, "remaining": 3800.0, "lowest": 0.0, "status": "-"}, {"id": 12, "name": "Rice Flour", "unit": "gms", "pack_qty": 1000.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 13, "name": "Swiss Bake Crossy Freeze 5KG", "unit": "gms", "pack_qty": 5000.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 14, "name": "Morde Dark Compound 500gm", "unit": "gms", "pack_qty": 1000.0, "remaining": 2714.28, "lowest": 1000.0, "status": "OK"}, {"id": 15, "name": "Chocolate Chip", "unit": "gms", "pack_qty": 500.0, "remaining": 488.0, "lowest": 200.0, "status": "OK"}, {"id": 16, "name": "Callebut 811", "unit": "gms", "pack_qty": 2500.0, "remaining": 2000.0, "lowest": 1000.0, "status": "OK"}, {"id": 17, "name": "Van Houten 46.5% 1KG", "unit": "gms", "pack_qty": 1000.0, "remaining": 750.0, "lowest": 400.0, "status": "OK"}, {"id": 18, "name": "Callebaut Chocostick Bake Stable", "unit": "gms", "pack_qty": 1600.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 19, "name": "Van Houten MILK CHOCOLATE", "unit": "gms", "pack_qty": 1000.0, "remaining": 2000.0, "lowest": 0.0, "status": "-"}, {"id": 20, "name": "Morde MILK Compound 500gm", "unit": "gms", "pack_qty": 500.0, "remaining": 1500.0, "lowest": 0.0, "status": "-"}, {"id": 21, "name": "Morde WHITE Compound 500gm", "unit": "gms", "pack_qty": 500.0, "remaining": 500.0, "lowest": 0.0, "status": "-"}, {"id": 22, "name": "Unsalted Fresh Butter", "unit": "gms", "pack_qty": 500.0, "remaining": 3837.54, "lowest": 2500.0, "status": "OK"}, {"id": 23, "name": "President Unsalted Butter 500gm", "unit": "gms", "pack_qty": 500.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 24, "name": "Margerine", "unit": "gms", "pack_qty": 500.0, "remaining": 440.0, "lowest": 0.0, "status": "-"}, {"id": 25, "name": "D'lecta Mascaporne Cheese", "unit": "gms", "pack_qty": 400.0, "remaining": 1540.0, "lowest": 1000.0, "status": "OK"}, {"id": 26, "name": "Goloka Mascarpone Premium 1KG", "unit": "gms", "pack_qty": 1000.0, "remaining": 1900.0, "lowest": 1000.0, "status": "OK"}, {"id": 27, "name": "D'lecta Cream Cheese 1KG", "unit": "gms", "pack_qty": 1000.0, "remaining": 1400.0, "lowest": 500.0, "status": "OK"}, {"id": 28, "name": "Goloka Cream Cheese", "unit": "gms", "pack_qty": 1000.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 29, "name": "D'lecta Feta Cheese 250gm", "unit": "gms", "pack_qty": 250.0, "remaining": 15.0, "lowest": 250.0, "status": "REORDER"}, {"id": 30, "name": "Cheddar Cheese", "unit": "gms", "pack_qty": 400.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 31, "name": "Goloka Yellow Cheddar", "unit": "gms", "pack_qty": 1000.0, "remaining": 600.0, "lowest": 400.0, "status": "OK"}, {"id": 32, "name": "Parmesan Cheese", "unit": "gms", "pack_qty": 150.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 33, "name": "Mozzarella Cheese 250gm", "unit": "gms", "pack_qty": 250.0, "remaining": 250.0, "lowest": 0.0, "status": "-"}, {"id": 34, "name": "Cream", "unit": "ml", "pack_qty": 1000.0, "remaining": 8177.92, "lowest": 2000.0, "status": "OK"}, {"id": 35, "name": "Non-dairy whipping cream", "unit": "gms", "pack_qty": 1000.0, "remaining": 2256.0, "lowest": 1000.0, "status": "OK"}, {"id": 36, "name": "Dahi", "unit": "gms", "pack_qty": 1000.0, "remaining": 240.0, "lowest": 100.0, "status": "OK"}, {"id": 37, "name": "Shakti (Skimmed milk)", "unit": "ml", "pack_qty": 500.0, "remaining": 419.83, "lowest": 500.0, "status": "REORDER"}, {"id": 38, "name": "Gold (full cream)", "unit": "ml", "pack_qty": 500.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 39, "name": "Fresh Yeast", "unit": "gms", "pack_qty": 500.0, "remaining": 1328.03, "lowest": 500.0, "status": "OK"}, {"id": 40, "name": "Dry Yeast", "unit": "gms", "pack_qty": 500.0, "remaining": 742.5, "lowest": 500.0, "status": "OK"}, {"id": 41, "name": "Eggs", "unit": "pc", "pack_qty": 30.0, "remaining": 4405.0, "lowest": 60.0, "status": "OK"}, {"id": 42, "name": "Kalamata Olives 360gm", "unit": "gms", "pack_qty": 360.0, "remaining": 460.0, "lowest": 100.0, "status": "OK"}, {"id": 43, "name": "Freshos Black Olives Sliced 3KG", "unit": "gms", "pack_qty": 3000.0, "remaining": 1985.0, "lowest": 200.0, "status": "OK"}, {"id": 44, "name": "Figaro Extra Virgin Olive Oil 1Ltr", "unit": "gms", "pack_qty": 1000.0, "remaining": 577.0, "lowest": 400.0, "status": "OK"}, {"id": 45, "name": "Fresh Jalapenos", "unit": "gms", "pack_qty": 500.0, "remaining": 60.0, "lowest": 50.0, "status": "OK"}, {"id": 46, "name": "Fresh Rosemary", "unit": "nos.", "pack_qty": 50.0, "remaining": 16.0, "lowest": 10.0, "status": "OK"}, {"id": 47, "name": "Corn", "unit": "gms", "pack_qty": 1000.0, "remaining": -30.0, "lowest": 0.0, "status": "-"}, {"id": 48, "name": "Bell Pepper", "unit": "gms", "pack_qty": 1000.0, "remaining": -30.0, "lowest": 0.0, "status": "-"}, {"id": 49, "name": "Sourdough Starter", "unit": "g", "pack_qty": 1000.0, "remaining": -3931.0, "lowest": 0.0, "status": "-"}, {"id": 50, "name": "Vanilla Extract Burbon", "unit": "ml", "pack_qty": 50.0, "remaining": 7.0, "lowest": 10.0, "status": "REORDER"}, {"id": 51, "name": "Mango Essence", "unit": "ml", "pack_qty": 20.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 52, "name": "Raspberry", "unit": "gms", "pack_qty": 2500.0, "remaining": 1390.0, "lowest": 400.0, "status": "OK"}, {"id": 53, "name": "Strawberry", "unit": "gms", "pack_qty": 2500.0, "remaining": 1160.0, "lowest": 400.0, "status": "OK"}, {"id": 54, "name": "Sour Cherry", "unit": "gms", "pack_qty": 1000.0, "remaining": 528.0, "lowest": 400.0, "status": "OK"}, {"id": 55, "name": "Dira Frozen Blueberry Cultivated 1KG", "unit": "gms", "pack_qty": 1000.0, "remaining": 1410.0, "lowest": 400.0, "status": "OK"}, {"id": 56, "name": "Dried Cranberries", "unit": "gms", "pack_qty": 200.0, "remaining": 84.0, "lowest": 60.0, "status": "OK"}, {"id": 57, "name": "Walnuts", "unit": "gms", "pack_qty": 500.0, "remaining": 500.0, "lowest": 0.0, "status": "-"}, {"id": 58, "name": "Figs (Dried)", "unit": "gms", "pack_qty": 500.0, "remaining": 150.0, "lowest": 0.0, "status": "-"}, {"id": 59, "name": "Hazelnut", "unit": "gms", "pack_qty": 100.0, "remaining": 60.0, "lowest": 0.0, "status": "-"}, {"id": 60, "name": "Almond", "unit": "gms", "pack_qty": 500.0, "remaining": 40.0, "lowest": 0.0, "status": "-"}, {"id": 61, "name": "Cashew", "unit": "gms", "pack_qty": 500.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 62, "name": "Raisins", "unit": "gms", "pack_qty": 500.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 63, "name": "Cranberry (Whole)", "unit": "gms", "pack_qty": 100.0, "remaining": 84.0, "lowest": 60.0, "status": "OK"}, {"id": 64, "name": "Pista (Pistachio)", "unit": "gms", "pack_qty": 500.0, "remaining": 376.0, "lowest": 0.0, "status": "-"}, {"id": 65, "name": "Cacao Barry", "unit": "gms", "pack_qty": 1000.0, "remaining": 180.0, "lowest": 400.0, "status": "REORDER"}, {"id": 66, "name": "Cocopowder", "unit": "gms", "pack_qty": 1000.0, "remaining": 284.0, "lowest": 400.0, "status": "REORDER"}, {"id": 67, "name": "Sugar", "unit": "gms", "pack_qty": 10000.0, "remaining": 3764.13, "lowest": 4000.0, "status": "REORDER"}, {"id": 68, "name": "Castor Sugar", "unit": "gms", "pack_qty": 1000.0, "remaining": 500.0, "lowest": 250.0, "status": "OK"}, {"id": 69, "name": "Brown Sugar", "unit": "gms", "pack_qty": 1000.0, "remaining": 0.0, "lowest": 500.0, "status": "-"}, {"id": 70, "name": "Salt", "unit": "gms", "pack_qty": 1000.0, "remaining": 3157.69, "lowest": 1500.0, "status": "OK"}, {"id": 71, "name": "Milk Powder", "unit": "gms", "pack_qty": 250.0, "remaining": 1340.57, "lowest": 500.0, "status": "OK"}, {"id": 72, "name": "Swiss Bake Bread Improver 1KG", "unit": "gms", "pack_qty": 1000.0, "remaining": 452.2, "lowest": 200.0, "status": "OK"}, {"id": 73, "name": "Purix Vital Wheat Gluten 300g", "unit": "gms", "pack_qty": 300.0, "remaining": 967.59, "lowest": 600.0, "status": "OK"}, {"id": 74, "name": "Gluten Powder", "unit": "gms", "pack_qty": 1000.0, "remaining": 600.0, "lowest": 200.0, "status": "OK"}, {"id": 75, "name": "GC Baking Powder 100gm", "unit": "gms", "pack_qty": 100.0, "remaining": 74.0, "lowest": 50.0, "status": "OK"}, {"id": 76, "name": "Baking Soda", "unit": "gms", "pack_qty": 100.0, "remaining": 585.0, "lowest": 100.0, "status": "OK"}, {"id": 77, "name": "Agar Agar", "unit": "nos", "pack_qty": 1.0, "remaining": 20.0, "lowest": 0.0, "status": "-"}, {"id": 78, "name": "Chia Seeds", "unit": "gms", "pack_qty": 100.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 79, "name": "Flaxseeds", "unit": "gms", "pack_qty": 100.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 80, "name": "Pumpkin seeds", "unit": "gms", "pack_qty": 100.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 81, "name": "Sunflower Seeds", "unit": "gms", "pack_qty": 100.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 82, "name": "Mix Multigrain Seed", "unit": "gms", "pack_qty": 1000.0, "remaining": 4225.0, "lowest": 600.0, "status": "OK"}, {"id": 83, "name": "Poppy Seeds", "unit": "gms", "pack_qty": 1000.0, "remaining": 900.71, "lowest": 400.0, "status": "OK"}, {"id": 84, "name": "Black Sesame Seeds", "unit": "gms", "pack_qty": 1000.0, "remaining": 735.71, "lowest": 400.0, "status": "OK"}, {"id": 85, "name": "White sesame Seeds", "unit": "gms", "pack_qty": 1000.0, "remaining": 596.0, "lowest": 400.0, "status": "OK"}, {"id": 86, "name": "Oats", "unit": "gms", "pack_qty": 500.0, "remaining": 1000.0, "lowest": 400.0, "status": "OK"}, {"id": 87, "name": "Desiccated Coconut", "unit": "gms", "pack_qty": 250.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 88, "name": "Vimal Oil", "unit": "ml", "pack_qty": 1000.0, "remaining": 4986.0, "lowest": 500.0, "status": "OK"}, {"id": 89, "name": "Onion Powder", "unit": "gms", "pack_qty": 100.0, "remaining": 421.43, "lowest": 100.0, "status": "OK"}, {"id": 90, "name": "Garlic Powder", "unit": "gms", "pack_qty": 100.0, "remaining": 411.43, "lowest": 100.0, "status": "OK"}, {"id": 91, "name": "Zatar Powder", "unit": "gms", "pack_qty": 400.0, "remaining": 490.0, "lowest": 50.0, "status": "OK"}, {"id": 92, "name": "Italian Seasoning", "unit": "gms", "pack_qty": 100.0, "remaining": 35.0, "lowest": 30.0, "status": "OK"}, {"id": 93, "name": "Black Pepper Powder", "unit": "gms", "pack_qty": 50.0, "remaining": 48.0, "lowest": 10.0, "status": "OK"}, {"id": 94, "name": "Biscoff Biscuits", "unit": "gms", "pack_qty": 250.0, "remaining": 280.0, "lowest": 150.0, "status": "OK"}, {"id": 95, "name": "Lotus Biscoff Spread 400gm", "unit": "gms", "pack_qty": 400.0, "remaining": 1500.0, "lowest": 400.0, "status": "OK"}, {"id": 96, "name": "Coffee Powder", "unit": "gms", "pack_qty": 400.0, "remaining": 764.0, "lowest": 400.0, "status": "OK"}, {"id": 97, "name": "Marie Biscuit", "unit": "gms", "pack_qty": 950.0, "remaining": 450.0, "lowest": 400.0, "status": "OK"}, {"id": 98, "name": "Lady Finger", "unit": "nos", "pack_qty": 100.0, "remaining": 100.0, "lowest": 0.0, "status": "-"}, {"id": 99, "name": "Honey", "unit": "gms", "pack_qty": 1000.0, "remaining": -210.0, "lowest": 0.0, "status": "-"}, {"id": 100, "name": "Liquid Glucose", "unit": "gms", "pack_qty": 250.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 101, "name": "Mango Fruit Filling", "unit": "gms", "pack_qty": 1000.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}];
+    const DEFAULT_NON_FOOD = [{"id": "nf_123", "name": "Big Cake Box", "category": "Packaging", "unit": "nos."}, {"id": "nf_128", "name": "Cake Box 1kg 11inch", "category": "Packaging", "unit": "nos."}, {"id": "nf_129", "name": "Cake Box 500gm 9inch", "category": "Packaging", "unit": "nos."}, {"id": "nf_126", "name": "Cake Base 1kg 11inch", "category": "Packaging", "unit": "nos."}, {"id": "nf_127", "name": "Cake Base 500gm 9inch", "category": "Packaging", "unit": "nos."}, {"id": "nf_122", "name": "Big Black Container", "category": "Packaging", "unit": "nos."}, {"id": "nf_124", "name": "Black Small Container", "category": "Packaging", "unit": "nos."}, {"id": "nf_125", "name": "Butter Paper 20x30", "category": "Packaging", "unit": "sheets"}, {"id": "nf_139", "name": "Tiramisu A la Carte Box", "category": "Packaging", "unit": "nos."}, {"id": "nf_134", "name": "N51 Acrylic Tub (Tiramisu / Square Tub)", "category": "Packaging", "unit": "nos."}, {"id": "nf_137", "name": "Paper carry bags", "category": "Packaging", "unit": "nos."}, {"id": "nf_132", "name": "Green Carry Bag Big", "category": "Packaging", "unit": "gms"}, {"id": "nf_133", "name": "Green Plastic Bag", "category": "Packaging", "unit": "gms"}, {"id": "nf_140", "name": "Transparent Plastic Bag", "category": "Packaging", "unit": "gms"}, {"id": "nf_106", "name": "Aluminium Foil", "category": "Kitchen Supplies", "unit": "nos."}, {"id": "nf_107", "name": "Cling Flim", "category": "Kitchen Supplies", "unit": "nos."}, {"id": "nf_110", "name": "Kitchen Towel", "category": "Kitchen Supplies", "unit": "nos."}, {"id": "nf_111", "name": "Kitchen Towel Cloth", "category": "Kitchen Supplies", "unit": "nos."}, {"id": "nf_113", "name": "Piping Bag", "category": "Kitchen Supplies", "unit": "nos."}, {"id": "nf_116", "name": "Silver Fireproof Baking Gloves Big", "category": "Kitchen Supplies", "unit": "nos"}, {"id": "nf_92", "name": "Force 10 Toilet Cleaner(HARPIC)", "category": "Housekeeping", "unit": "ml"}, {"id": "nf_99", "name": "Phenol", "category": "Housekeeping", "unit": "ml"}, {"id": "nf_93", "name": "Garbage Bag", "category": "Housekeeping", "unit": "gms"}, {"id": "nf_95", "name": "Handwash", "category": "Housekeeping", "unit": "ml"}, {"id": "nf_98", "name": "Nirma Washing Powder", "category": "Housekeeping", "unit": "gms"}, {"id": "nf_103", "name": "Vim Bar", "category": "Housekeeping", "unit": "nos."}, {"id": "nf_101", "name": "Scotch Brite (2 in 1)", "category": "Housekeeping", "unit": "nos."}, {"id": "nf_102", "name": "Sliver Koocha", "category": "Housekeeping", "unit": "nos."}, {"id": "nf_91", "name": "Broom", "category": "Housekeeping", "unit": "nos."}, {"id": "nf_97", "name": "Mop", "category": "Housekeeping", "unit": "nos."}, {"id": "nf_120", "name": "Luxor Permanent Marker 1222", "category": "Office Supplies", "unit": "nos"}, {"id": "nf_121", "name": "Vision Cash Memo 100page (No.1)", "category": "Office Supplies", "unit": "nos"}];
+    const STORAGE_KEY = 'bakery_reorder_tracker_v8';
+    const SHEET_ID = '1nKQcv_xwpizMpBY6i8n2d6gFfHV41xjnDLcQUVTMZo0';
+    const DEFAULT_SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Inventory%20Live&headers=1`;
+    const PO_SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Purchase%20Orders&headers=3`;
+    const SOON_RATIO = 1.75;
+
+    let state = {
+      activeTab: 'food', // 'food' | 'nonfood'
+      fileName: 'DECEMBER_2026_BAKERY STORE _TRACKER (Google Sheet)',
+      items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
+      nonFoodItems: DEFAULT_NON_FOOD.map(x => ({ ...x, selected: false, orderQty: '' })),
+      selectedFoodIds: {}, // { id: { selected: true/false, customOrder: '...' } }
+      filter: 'all',
+      nfCategory: 'all',
+      search: '',
+      showQty: true,
+      sheetUrl: DEFAULT_SHEET_URL,
+      waNumber: '',
+      lastSynced: '',
+      foodPendingOrders: [],
+      nonFoodSheetOrders: [],
+      localNonFoodPending: [],
+      remindersOpen: false
+    };
+
+    let syncInterval = null;
+
+    function initDefaultSelections() {
+      state.items.forEach(item => {
+        if (state.selectedFoodIds[item.id] === undefined) {
+          const isR = getTier(item) === 'red';
+          state.selectedFoodIds[item.id] = {
+            selected: isR,
+            customOrder: isR ? getSuggestedOrder(item) : ''
+          };
+        }
+      });
+    }
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+            state.items = parsed.items;
+            if (parsed.fileName) state.fileName = parsed.fileName;
+          }
+          if (parsed && Array.isArray(parsed.nonFoodItems) && parsed.nonFoodItems.length > 0) {
+            state.nonFoodItems = parsed.nonFoodItems;
+          }
+          if (parsed && parsed.selectedFoodIds) state.selectedFoodIds = parsed.selectedFoodIds;
+          if (parsed && parsed.sheetUrl) state.sheetUrl = parsed.sheetUrl;
+          if (parsed && parsed.waNumber) state.waNumber = parsed.waNumber;
+          if (parsed && Array.isArray(parsed.localNonFoodPending)) state.localNonFoodPending = parsed.localNonFoodPending;
+        }
+      } catch (e) {}
+      initDefaultSelections();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          fileName: state.fileName,
+          items: state.items,
+          nonFoodItems: state.nonFoodItems,
+          selectedFoodIds: state.selectedFoodIds,
+          sheetUrl: state.sheetUrl,
+          waNumber: state.waNumber,
+          localNonFoodPending: state.localNonFoodPending
+        }));
+      } catch (e) {}
+    }
+
+    function getTier(item) {
+      const st = String(item.status || '').trim().toUpperCase();
+      if (st === 'REORDER' || (item.lowest > 0 && item.remaining <= item.lowest)) return 'red';
+      if (item.lowest > 0 && item.remaining <= item.lowest * SOON_RATIO) return 'soon';
+      return 'ok';
+    }
+
+    function getUrgencyScore(item) {
+      return item.lowest > 0 ? (item.remaining / item.lowest) : (999999 + item.remaining);
+    }
+
+    function getSuggestedOrder(item) {
+      if (item.pack_qty > 0) {
+        const deficit = Math.max(item.lowest - item.remaining, item.pack_qty);
+        const packs = Math.max(1, Math.ceil(deficit / item.pack_qty));
+        const totalOrder = Math.round(packs * item.pack_qty * 100) / 100;
+        return `${packs} pack (${totalOrder} ${item.unit})`;
+      }
+      const need = Math.max(0, Math.round((item.lowest - item.remaining) * 100) / 100);
+      return need > 0 ? `${need} ${item.unit}` : '1 pack';
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2500);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function updateSelectedSummary() {
+      const foodCount = state.items.filter(x => state.selectedFoodIds[x.id]?.selected).length;
+      const nfCount = state.nonFoodItems.filter(x => x.selected || String(x.orderQty || '').trim() !== '').length;
+      document.getElementById('selectedSummary').textContent = `${foodCount} Food + ${nfCount} Non-Food`;
+    }
+
+    function renderFoodRow(item) {
+      const tier = getTier(item);
+      const unitStr = escapeHtml(item.unit);
+      const sel = state.selectedFoodIds[item.id] || { selected: false, customOrder: '' };
+      const checkedAttr = sel.selected ? 'checked' : '';
+      const orderVal = sel.customOrder || (tier === 'red' ? getSuggestedOrder(item) : '');
+
+      const metaHtml = state.showQty ? `
+        <div class="flex flex-wrap items-center gap-1.5 text-xs mt-1">
+          <span class="text-slate-500">Remaining: <strong>${item.remaining}</strong> ${unitStr}</span>
+          <span class="text-slate-400">(Min: ${item.lowest} ${unitStr})</span>
+          <span class="text-slate-500 ml-1">Order:</span>
+          <input type="text" data-food-order-id="${item.id}" value="${escapeHtml(orderVal)}" placeholder="e.g. 1 pack" class="w-28 px-1.5 py-0.5 text-xs font-medium rounded border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500" />
+        </div>
+      ` : '';
+
+      const bgClass = tier === 'red'
+        ? 'bg-red-50/90 hover:bg-red-100/70 border-red-100'
+        : tier === 'soon'
+        ? 'bg-amber-50/70 hover:bg-amber-100/60 border-amber-100'
+        : 'bg-white hover:bg-slate-50 border-slate-100';
+
+      const badgeHtml = tier === 'red'
+        ? '<span class="shrink-0 px-2.5 py-1 rounded-lg bg-red-600 text-white text-[11px] font-semibold">Order Now</span>'
+        : tier === 'soon'
+        ? '<span class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500 text-white text-[11px] font-semibold">Low Stock</span>'
+        : '<span class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-medium">In Stock</span>';
+
+      return `
+        <div class="row-enter flex items-start sm:items-center justify-between gap-2.5 px-3.5 py-2.5 border-b last:border-b-0 transition ${bgClass}">
+          <label class="flex items-start sm:items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
+            <input type="checkbox" data-food-check="${item.id}" ${checkedAttr} class="mt-1 sm:mt-0 w-4 h-4 rounded border-slate-300 text-red-600 focus:ring-red-500 shrink-0 cursor-pointer" />
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold text-slate-900 text-sm sm:text-base truncate">${escapeHtml(item.name)}</div>
+              ${metaHtml}
+            </div>
+          </label>
+          ${badgeHtml}
+        </div>
+      `;
+    }
+
+    function renderNonFoodRow(item) {
+      const checked = item.selected || String(item.orderQty || '').trim() !== '';
+      const rowBg = checked ? 'bg-blue-50/70 border-blue-100' : 'bg-white hover:bg-slate-50 border-slate-100';
+      return `
+        <div class="row-enter flex items-center justify-between gap-2.5 px-3.5 py-2.5 border-b last:border-b-0 transition ${rowBg}">
+          <label class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
+            <input type="checkbox" data-nf-check="${item.id}" ${checked ? 'checked' : ''} class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 shrink-0 cursor-pointer" />
+            <div class="min-w-0 flex-1">
+              <div class="font-medium text-slate-900 text-sm sm:text-base truncate">${escapeHtml(item.name)}</div>
+              <div class="text-[11px] text-slate-400">${escapeHtml(item.category)}</div>
+            </div>
+          </label>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <input type="text" data-nf-qty="${item.id}" value="${escapeHtml(item.orderQty || '')}" placeholder="Order qty?" class="w-28 sm:w-32 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      document.getElementById('fileSourceLabel').textContent = state.sheetUrl
+        ? `Live Google Sheet Sync Active (${state.lastSynced || 'connected'})`
+        : `File: ${state.fileName}`;
+
+      document.getElementById('syncStatusBadge').textContent = state.sheetUrl
+        ? `Auto-sync active (every 30s)`
+        : `Offline / local file mode`;
+
+      const redList = state.items.filter(x => getTier(x) === 'red').sort((a, b) => getUrgencyScore(a) - getUrgencyScore(b));
+      const soonList = state.items.filter(x => getTier(x) === 'soon').sort((a, b) => getUrgencyScore(a) - getUrgencyScore(b));
+      const okList = state.items.filter(x => getTier(x) === 'ok').sort((a, b) => getUrgencyScore(a) - getUrgencyScore(b));
+
+      document.getElementById('countRed').textContent = redList.length;
+      document.getElementById('countSoon').textContent = soonList.length;
+      document.getElementById('countOk').textContent = okList.length;
+
+      // Tab UI
+      const tabFood = document.getElementById('tabFoodBtn');
+      const tabNf = document.getElementById('tabNonFoodBtn');
+      const foodFilters = document.getElementById('foodFilterBar');
+      const nfFilters = document.getElementById('nonFoodFilterBar');
+      const toggleQtyBtn = document.getElementById('toggleQtyBtn');
+
+      if (state.activeTab === 'food') {
+        tabFood.className = 'py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition shadow-sm bg-slate-900 text-white';
+        tabNf.className = 'py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50';
+        foodFilters.classList.remove('hidden');
+        nfFilters.classList.add('hidden');
+        toggleQtyBtn.classList.remove('hidden');
+      } else {
+        tabNf.className = 'py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition shadow-sm bg-blue-600 text-white';
+        tabFood.className = 'py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition bg-white text-slate-700 border border-slate-200 hover:bg-slate-50';
+        foodFilters.classList.add('hidden');
+        nfFilters.classList.remove('hidden');
+        toggleQtyBtn.classList.add('hidden');
+      }
+
+      const q = state.search.trim().toLowerCase();
+      const container = document.getElementById('listContainer');
+      let html = '';
+
+      if (state.activeTab === 'food') {
+        const fRed = redList.filter(x => !q || x.name.toLowerCase().includes(q));
+        const fSoon = soonList.filter(x => !q || x.name.toLowerCase().includes(q));
+        const fOk = okList.filter(x => !q || x.name.toLowerCase().includes(q));
+
+        if (state.filter === 'all' || state.filter === 'red') {
+          html += `
+            <section class="rounded-2xl border-2 border-red-300 bg-white shadow-sm overflow-hidden">
+              <div class="bg-red-600 text-white px-4 py-2.5 flex items-center justify-between">
+                <div class="font-bold text-sm sm:text-base">1. Order Now (RED) — Tick to select</div>
+                <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-bold">${fRed.length}</span>
+              </div>
+              <div>${fRed.length > 0 ? fRed.map(renderFoodRow).join('') : '<div class="px-4 py-5 text-center text-sm text-slate-400">No Red items</div>'}</div>
+            </section>
+          `;
+        }
+
+        if (state.filter === 'all' || state.filter === 'soon') {
+          html += `
+            <section class="rounded-2xl border-2 border-amber-300 bg-white shadow-sm overflow-hidden">
+              <div class="bg-amber-500 text-white px-4 py-2.5 flex items-center justify-between">
+                <div class="font-bold text-sm sm:text-base">2. Running Low — Tick if needed</div>
+                <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-bold">${fSoon.length}</span>
+              </div>
+              <div>${fSoon.length > 0 ? fSoon.map(renderFoodRow).join('') : '<div class="px-4 py-5 text-center text-sm text-slate-400">No low-stock items</div>'}</div>
+            </section>
+          `;
+        }
+
+        if (state.filter === 'all' || state.filter === 'ok') {
+          html += `
+            <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+              <div class="bg-slate-100 text-slate-700 px-4 py-2.5 flex items-center justify-between border-b border-slate-200">
+                <div class="font-semibold text-sm sm:text-base">3. In Stock</div>
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">${fOk.length}</span>
+              </div>
+              <div>${fOk.length > 0 ? fOk.map(renderFoodRow).join('') : '<div class="px-4 py-5 text-center text-sm text-slate-400">No items found</div>'}</div>
+            </section>
+          `;
+        }
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+          const f = btn.getAttribute('data-filter');
+          if (f === state.filter) {
+            btn.className = f === 'red'
+              ? 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-red-600 text-white shadow-sm'
+              : f === 'soon'
+              ? 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-amber-500 text-white shadow-sm'
+              : f === 'ok'
+              ? 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-emerald-600 text-white shadow-sm'
+              : 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-900 text-white shadow-sm';
+          } else {
+            btn.className = f === 'red'
+              ? 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-red-50 text-red-700 hover:bg-red-100'
+              : f === 'soon'
+              ? 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-amber-50 text-amber-800 hover:bg-amber-100'
+              : f === 'ok'
+              ? 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+              : 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200';
+          }
+        });
+      } else {
+        const nfFiltered = state.nonFoodItems.filter(x => {
+          const catOk = state.nfCategory === 'all' || x.category === state.nfCategory;
+          const qOk = !q || x.name.toLowerCase().includes(q) || x.category.toLowerCase().includes(q);
+          return catOk && qOk;
+        });
+
+        html = `
+          <section class="rounded-2xl border border-blue-200 bg-white shadow-sm overflow-hidden">
+            <div class="bg-blue-600 text-white px-4 py-2.5 flex items-center justify-between">
+              <div class="font-bold text-sm sm:text-base">Non-Food, Packaging &amp; Housekeeping (Enter qty to order)</div>
+              <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-bold">${nfFiltered.length}</span>
+            </div>
+            <div>
+              ${nfFiltered.length > 0 ? nfFiltered.map(renderNonFoodRow).join('') : '<div class="px-4 py-6 text-center text-sm text-slate-400">No items found</div>'}
+            </div>
+          </section>
+        `;
+
+        document.querySelectorAll('.nf-cat-btn').forEach(btn => {
+          const c = btn.getAttribute('data-nf-cat');
+          btn.className = c === state.nfCategory
+            ? 'nf-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-blue-600 text-white shadow-sm'
+            : 'nf-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200';
+        });
+      }
+
+      container.innerHTML = html;
+      document.getElementById('toggleQtyBtn').textContent = state.showQty ? 'Qty: On' : 'Qty: Off';
+      updateSelectedSummary();
+      renderPendingReminders();
+    }
+
+
+    function parseNumber(val) {
+      if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+      const cleaned = String(val || '').replace(/[₹,\s]/g, '').replace(/[^0-9.-]/g, '');
+      const n = parseFloat(cleaned);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function getTodayIso() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getMergedNonFoodPending() {
+      const sheetPending = (state.nonFoodSheetOrders || []).filter(x => String(x.status || '').toUpperCase() === 'PENDING');
+      const localPending = (state.localNonFoodPending || []).filter(x => String(x.status || '').toUpperCase() === 'PENDING');
+      // Avoid exact duplicates already synced from sheet on same date + name
+      const sheetKeys = new Set(sheetPending.map(x => `${x.date}|${String(x.name || '').toLowerCase()}`));
+      const uniqueLocal = localPending.filter(x => !sheetKeys.has(`${x.date}|${String(x.name || '').toLowerCase()}`));
+      return [...sheetPending, ...uniqueLocal];
+    }
+
+    function renderPendingReminders() {
+      const badge = document.getElementById('pendingTotalBadge');
+      const sub = document.getElementById('pendingSubLabel');
+      const body = document.getElementById('pendingRemindersBody');
+      const chev = document.getElementById('toggleRemindersChevron');
+      const copyBtn = document.getElementById('copyNfSheetRowsBtn');
+      const box = document.getElementById('pendingRemindersBox');
+      if (!badge || !body) return;
+
+      const foodP = (state.foodPendingOrders || []).filter(x => String(x.status || '').toUpperCase() === 'PENDING');
+      const nfP = getMergedNonFoodPending();
+      const total = foodP.length + nfP.length;
+
+      badge.textContent = total;
+      if (total === 0) {
+        badge.className = 'inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold';
+        box.className = 'bg-emerald-50/70 rounded-2xl border border-emerald-200 shadow-sm p-3.5 sm:p-4 mb-4';
+        sub.textContent = 'All Food & Non-Food orders have been received';
+        sub.className = 'text-[11px] text-emerald-700';
+      } else {
+        badge.className = 'inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-500 text-white text-xs font-bold';
+        box.className = 'bg-amber-50/90 rounded-2xl border border-amber-200 shadow-sm p-3.5 sm:p-4 mb-4';
+        sub.textContent = `Food: ${foodP.length} | Non-Food: ${nfP.length} pending`;
+        sub.className = 'text-[11px] text-amber-800';
+      }
+
+      const localOnlyNf = (state.localNonFoodPending || []).filter(x => String(x.status || '').toUpperCase() === 'PENDING');
+      copyBtn.classList.toggle('hidden', localOnlyNf.length === 0);
+
+      chev.textContent = state.remindersOpen ? 'Hide' : 'View';
+      body.classList.toggle('hidden', !state.remindersOpen);
+
+      if (!state.remindersOpen) return;
+      if (total === 0) {
+        body.innerHTML = '<div class="text-xs text-slate-600 py-1">No pending orders.</div>';
+        return;
+      }
+
+      let html = '';
+      if (foodP.length > 0) {
+        html += '<div class="text-[11px] font-bold text-slate-700 uppercase tracking-wide mt-1">Food Pending (Purchase Orders)</div>';
+        html += foodP.map(x => `
+          <div class="flex items-center justify-between gap-2 bg-white rounded-xl border border-amber-200 px-3 py-2 text-xs">
+            <div>
+              <span class="inline-block px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold text-[10px] mr-1">FOOD</span>
+              <span class="font-semibold text-slate-900">${escapeHtml(x.name)}</span>
+              <span class="text-slate-500 ml-1">${escapeHtml(x.date || '')}</span>
+            </div>
+            <div class="font-bold text-amber-800 shrink-0">${escapeHtml(String(x.qty || ''))} ${escapeHtml(x.unit || '')}</div>
+          </div>
+        `).join('');
+      }
+      if (nfP.length > 0) {
+        html += '<div class="text-[11px] font-bold text-slate-700 uppercase tracking-wide mt-2">Non-Food Pending (Purchase Orders)</div>';
+        html += nfP.map(x => `
+          <div class="flex items-center justify-between gap-2 bg-white rounded-xl border border-orange-200 px-3 py-2 text-xs">
+            <div class="min-w-0">
+              <span class="inline-block px-1.5 py-0.5 rounded bg-orange-50 text-orange-700 font-semibold text-[10px] mr-1">NON-FOOD</span>
+              <span class="font-semibold text-slate-900">${escapeHtml(x.name)}</span>
+              <span class="text-slate-500 ml-1">${escapeHtml(x.date || '')}${x.category ? ' · ' + escapeHtml(x.category) : ''}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-bold text-orange-800">${escapeHtml(String(x.qty || ''))} ${escapeHtml(x.unit || '')}</span>
+              ${x.isLocal ? `<button type="button" data-mark-nf-received="${escapeHtml(x.localId)}" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold">Received ✓</button>` : '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold">Pending</span>'}
+            </div>
+          </div>
+        `).join('');
+      }
+      body.innerHTML = html;
+    }
+
+    function logSelectedNonFoodAsPending() {
+      const selectedNonFood = state.nonFoodItems.filter(
+        x => x.selected || String(x.orderQty || '').trim() !== ''
+      );
+      if (selectedNonFood.length === 0) return 0;
+      const today = getTodayIso();
+      let added = 0;
+      selectedNonFood.forEach(x => {
+        const qtyStr = String(x.orderQty || '').trim() || '1';
+        const numMatch = qtyStr.match(/[0-9]+(\.[0-9]+)?/);
+        const qtyVal = numMatch ? numMatch[0] : qtyStr;
+        const exists = (state.localNonFoodPending || []).some(
+          p => p.status === 'Pending' && p.date === today && p.name === x.name
+        );
+        if (!exists) {
+          state.localNonFoodPending.push({
+            localId: `nf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            date: today,
+            name: x.name,
+            category: x.category || 'Kitchen Supplies',
+            qty: qtyVal,
+            rawQty: qtyStr,
+            unit: x.unit || 'nos.',
+            status: 'Pending',
+            notes: 'Ordered from App',
+            isLocal: true
+          });
+          added++;
+        }
+      });
+      if (added > 0) {
+        state.remindersOpen = true;
+        saveState();
+        renderPendingReminders();
+      }
+      return added;
+    }
+
+    function buildCombinedOrderMessage() {
+      const selectedFood = state.items
+        .filter(x => state.selectedFoodIds[x.id]?.selected)
+        .sort((a, b) => getUrgencyScore(a) - getUrgencyScore(b));
+
+      const selectedNonFood = state.nonFoodItems.filter(
+        x => x.selected || String(x.orderQty || '').trim() !== ''
+      );
+
+      if (selectedFood.length === 0 && selectedNonFood.length === 0) return '';
+
+      let lines = ['*Bakery Combined Order List*'];
+      if (selectedFood.length > 0) {
+        lines.push('\n*FOOD ITEMS:*');
+        selectedFood.forEach((x, i) => {
+          const qty = (state.selectedFoodIds[x.id]?.customOrder || getSuggestedOrder(x)).trim();
+          lines.push(`${i + 1}. ${x.name} — ${qty}`);
+        });
+      }
+      if (selectedNonFood.length > 0) {
+        lines.push('\n*NON-FOOD / PACKAGING / SUPPLIES:*');
+        selectedNonFood.forEach((x, i) => {
+          const qty = String(x.orderQty || '').trim();
+          lines.push(qty ? `${i + 1}. ${x.name} — ${qty}` : `${i + 1}. ${x.name}`);
+        });
+      }
+      return lines.join('\n');
+    }
+
+    function handleCopyOrder() {
+      const msg = buildCombinedOrderMessage();
+      if (!msg) {
+        showToast('Please select at least one Food or Non-Food item first');
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(msg).then(() => { const nfAdded = logSelectedNonFoodAsPending(); showToast(nfAdded > 0 ? `Order copied & ${nfAdded} Non-Food item(s) added to reminders!` : 'Order list copied!'); }).catch(() => fallbackCopy(msg));
+      } else {
+        fallbackCopy(msg);
+      }
+    }
+
+    function handleSendWhatsapp() {
+      const msg = buildCombinedOrderMessage();
+      if (!msg) {
+        showToast('Please select at least one Food or Non-Food item first');
+        return;
+      }
+      const num = (state.waNumber || '').replace(/[^0-9]/g, '');
+      const url = num
+        ? `https://wa.me/${num}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      const nfAdded = logSelectedNonFoodAsPending();
+      if (nfAdded > 0) showToast(`${nfAdded} Non-Food item(s) added to pending reminders!`);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied!');
+      } catch (err) {
+        showToast('Could not copy');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // Event delegation inside listContainer
+    document.getElementById('listContainer').addEventListener('change', (e) => {
+      const fCheck = e.target.closest('[data-food-check]');
+      if (fCheck) {
+        const id = Number(fCheck.getAttribute('data-food-check'));
+        if (!state.selectedFoodIds[id]) state.selectedFoodIds[id] = { selected: false, customOrder: '' };
+        state.selectedFoodIds[id].selected = fCheck.checked;
+        saveState();
+        updateSelectedSummary();
+        return;
+      }
+      const nfCheck = e.target.closest('[data-nf-check]');
+      if (nfCheck) {
+        const id = nfCheck.getAttribute('data-nf-check');
+        const nf = state.nonFoodItems.find(x => x.id === id);
+        if (nf) {
+          nf.selected = nfCheck.checked;
+          if (!nfCheck.checked) nf.orderQty = '';
+          saveState();
+          render();
+        }
+      }
+    });
+
+    document.getElementById('listContainer').addEventListener('input', (e) => {
+      const fOrder = e.target.closest('[data-food-order-id]');
+      if (fOrder) {
+        const id = Number(fOrder.getAttribute('data-food-order-id'));
+        if (!state.selectedFoodIds[id]) state.selectedFoodIds[id] = { selected: true, customOrder: '' };
+        state.selectedFoodIds[id].customOrder = fOrder.value;
+        if (fOrder.value.trim() !== '') state.selectedFoodIds[id].selected = true;
+        saveState();
+        updateSelectedSummary();
+        return;
+      }
+      const nfQty = e.target.closest('[data-nf-qty]');
+      if (nfQty) {
+        const id = nfQty.getAttribute('data-nf-qty');
+        const nf = state.nonFoodItems.find(x => x.id === id);
+        if (nf) {
+          nf.orderQty = nfQty.value;
+          nf.selected = nfQty.value.trim() !== '';
+          saveState();
+          updateSelectedSummary();
+        }
+      }
+    });
+
+    document.getElementById('tabFoodBtn').addEventListener('click', () => { state.activeTab = 'food'; render(); });
+    document.getElementById('tabNonFoodBtn').addEventListener('click', () => { state.activeTab = 'nonfood'; render(); });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => { state.search = e.target.value; render(); });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => { state.filter = btn.getAttribute('data-filter'); render(); });
+    });
+
+    document.querySelectorAll('.nf-cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => { state.nfCategory = btn.getAttribute('data-nf-cat'); render(); });
+    });
+
+    document.getElementById('toggleQtyBtn').addEventListener('click', () => { state.showQty = !state.showQty; render(); });
+    document.getElementById('toggleSyncPanelBtn').addEventListener('click', () => { document.getElementById('syncPanel').classList.toggle('hidden'); });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+      state.nonFoodItems = DEFAULT_NON_FOOD.map(x => ({ ...x, selected: false, orderQty: '' }));
+      state.selectedFoodIds = {};
+      initDefaultSelections();
+      state.fileName = 'DECEMBER_2026_BAKERY STORE _TRACKER (Google Sheet)';
+      state.sheetUrl = DEFAULT_SHEET_URL;
+      state.search = '';
+      state.filter = 'all';
+      state.nfCategory = 'all';
+      document.getElementById('searchInput').value = '';
+      saveState();
+      render();
+      showToast('Reset complete');
+    });
+
+    function untickAllSelected() {
+      Object.keys(state.selectedFoodIds).forEach(id => {
+        state.selectedFoodIds[id].selected = false;
+      });
+      state.nonFoodItems.forEach(x => { x.selected = false; x.orderQty = ''; });
+      saveState();
+      render();
+      if (!document.getElementById('reviewModal').classList.contains('hidden')) {
+        renderReviewModal();
+      }
+      showToast('All items unticked');
+    }
+
+    function renderReviewModal() {
+      const body = document.getElementById('reviewBody');
+      const selFood = state.items.filter(x => state.selectedFoodIds[x.id]?.selected);
+      const selNf = state.nonFoodItems.filter(x => x.selected || String(x.orderQty || '').trim() !== '');
+      document.getElementById('reviewSubtitle').textContent = `${selFood.length} Food + ${selNf.length} Non-Food selected — untick anything to remove.`;
+
+      if (selFood.length === 0 && selNf.length === 0) {
+        body.innerHTML = '<div class="py-10 text-center text-sm text-slate-400">No items selected. Close this window to tick items.</div>';
+        return;
+      }
+
+      let html = '';
+      if (selFood.length > 0) {
+        html += '<div><div class="text-xs font-bold uppercase tracking-wide text-red-700 mb-2">Food Items (' + selFood.length + ')</div><div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">';
+        selFood.forEach(item => {
+          const qty = (state.selectedFoodIds[item.id]?.customOrder || getSuggestedOrder(item) || '').trim();
+          html += `<div class="px-3 py-2 flex items-center justify-between gap-2 bg-white">
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-semibold text-slate-900 truncate">${escapeHtml(item.name)}</div>
+              <div class="text-[11px] text-slate-500">${qty ? escapeHtml(qty) : 'No qty specified'}</div>
+            </div>
+            <button type="button" data-review-remove-food="${item.id}" class="shrink-0 px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-semibold transition">Untick</button>
+          </div>`;
+        });
+        html += '</div></div>';
+      }
+      if (selNf.length > 0) {
+        html += '<div><div class="text-xs font-bold uppercase tracking-wide text-blue-700 mb-2">Non-Food &amp; Packaging (' + selNf.length + ')</div><div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">';
+        selNf.forEach(item => {
+          const qty = String(item.orderQty || '').trim();
+          html += `<div class="px-3 py-2 flex items-center justify-between gap-2 bg-white">
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-semibold text-slate-900 truncate">${escapeHtml(item.name)}</div>
+              <div class="text-[11px] text-slate-500">${qty ? escapeHtml(qty) : 'No qty specified'}</div>
+            </div>
+            <button type="button" data-review-remove-nf="${escapeHtml(item.id)}" class="shrink-0 px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-semibold transition">Untick</button>
+          </div>`;
+        });
+        html += '</div></div>';
+      }
+      body.innerHTML = html;
+
+      body.querySelectorAll('[data-review-remove-food]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.getAttribute('data-review-remove-food'));
+          if (!state.selectedFoodIds[id]) state.selectedFoodIds[id] = { selected: false, customOrder: '' };
+          state.selectedFoodIds[id].selected = false;
+          saveState();
+          render();
+          renderReviewModal();
+        });
+      });
+      body.querySelectorAll('[data-review-remove-nf]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-review-remove-nf');
+          const nf = state.nonFoodItems.find(x => x.id === id);
+          if (nf) { nf.selected = false; nf.orderQty = ''; }
+          saveState();
+          render();
+          renderReviewModal();
+        });
+      });
+    }
+
+    function openReviewModal() {
+      const selFood = state.items.filter(x => state.selectedFoodIds[x.id]?.selected);
+      const selNf = state.nonFoodItems.filter(x => x.selected || String(x.orderQty || '').trim() !== '');
+      if (selFood.length === 0 && selNf.length === 0) {
+        showToast('Please select at least one Food or Non-Food item first');
+        return;
+      }
+      renderReviewModal();
+      document.getElementById('reviewModal').classList.remove('hidden');
+    }
+
+    function closeReviewModal() {
+      document.getElementById('reviewModal').classList.add('hidden');
+    }
+
+    document.getElementById('copyRedBtn').addEventListener('click', handleCopyOrder);
+    document.getElementById('bottomCopyBtn').addEventListener('click', handleCopyOrder);
+    document.getElementById('whatsappBtn').addEventListener('click', openReviewModal);
+    document.getElementById('bottomWaBtn').addEventListener('click', openReviewModal);
+    document.getElementById('openReviewSummaryBtn').addEventListener('click', openReviewModal);
+    document.getElementById('closeReviewBtn').addEventListener('click', closeReviewModal);
+    document.getElementById('reviewModal').addEventListener('click', (e) => {
+      if (e.target.id === 'reviewModal') closeReviewModal();
+    });
+    document.getElementById('untickAllBtn').addEventListener('click', untickAllSelected);
+    document.getElementById('reviewUntickAllBtn').addEventListener('click', untickAllSelected);
+    document.getElementById('reviewCopyBtn').addEventListener('click', () => {
+      handleCopyOrder();
+      closeReviewModal();
+    });
+    document.getElementById('reviewConfirmWaBtn').addEventListener('click', () => {
+      handleSendWhatsapp();
+      closeReviewModal();
+    });
+
+    document.getElementById('saveWaBtn').addEventListener('click', () => {
+      state.waNumber = document.getElementById('waNumberInput').value.trim();
+      saveState();
+      showToast('WhatsApp number saved');
+    });
+
+    function parseRows(rows) {
+      const parsed = [];
+      rows.forEach((row, idx) => {
+        const name = String(row['Item Name'] || row['Ingredient'] || '').trim();
+        const sr = row['Sr'];
+        if (!name || name.toUpperCase() === 'TOTAL' || sr === '' || sr === null || sr === undefined) return;
+        const rem = parseNumber(row['Remaining Stock']);
+        const lowest = parseNumber(row['Lowest Qty']);
+        const packQty = parseNumber(row['Pack Qty']);
+        let status = String(row['Stock Status'] || '-').trim().toUpperCase();
+        if (status !== 'REORDER' && lowest > 0 && rem <= lowest) status = 'REORDER';
+        parsed.push({
+          id: Number(sr) || (idx + 1),
+          name,
+          unit: String(row['Unit'] || '').trim(),
+          pack_qty: Math.round(packQty * 100) / 100,
+          remaining: Math.round(rem * 100) / 100,
+          lowest: Math.round(lowest * 100) / 100,
+          status
+        });
+      });
+      return parsed;
+    }
+
+    async function fetchGoogleSheetCsv(url, silent) {
+      if (!url) return;
+      try {
+        const res = await fetch(url + (url.includes('?') ? '&' : '?') + '_t=' + Date.now());
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const csvText = await res.text();
+        if (typeof XLSX === 'undefined') return;
+        const wb = XLSX.read(csvText, { type: 'string' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+        const parsed = parseRows(rows);
+        if (parsed.length > 0) {
+          state.items = parsed;
+          initDefaultSelections();
+          state.lastSynced = new Date().toLocaleTimeString('en-IN');
+          saveState();
+          render();
+          if (!silent) showToast(`Synced ${parsed.length} items from Google Sheet!`);
+        }
+      } catch (err) {
+        if (!silent) showToast('Could not fetch data from Google Sheet link');
+      }
+      // Sync Food Pending Orders (Purchase Orders) & Non-Food Pending Orders (Stock Added H:O)
+      await fetchPendingSheets();
+    }
+
+    const NON_FOOD_CATS = new Set(['kitchen supplies', 'housekeeping', 'packaging', 'office supplies', 'non-food']);
+    const NON_FOOD_NAMES = new Set(DEFAULT_NON_FOOD.map(x => String(x.name || '').trim().toLowerCase()));
+
+    function isNonFoodOrder(name, category) {
+      const cat = String(category || '').trim().toLowerCase();
+      const nm = String(name || '').trim().toLowerCase();
+      if (NON_FOOD_CATS.has(cat)) return true;
+      if (NON_FOOD_NAMES.has(nm)) return true;
+      if (/cling|towel|piping|foil|broom|mop|harpic|force 10|toilet cleaner|phenol|vim|scotch brite|kooch|handwash|nirma|bag|box|container|butter paper|tub|marker|cash memo|gloves/i.test(nm)) return true;
+      return false;
+    }
+
+    async function fetchPendingSheets() {
+      if (typeof XLSX === 'undefined') return;
+      try {
+        const resPo = await fetch(PO_SHEET_CSV_URL + '&_t=' + Date.now());
+        if (resPo.ok) {
+          const csvPo = await resPo.text();
+          const wbPo = XLSX.read(csvPo, { type: 'string' });
+          const rowsPo = XLSX.utils.sheet_to_json(wbPo.Sheets[wbPo.SheetNames[0]], { defval: '' });
+          const foodList = [];
+          const nfList = [];
+          rowsPo.forEach(r => {
+            const name = String(r['Item Name'] || '').trim();
+            const status = String(r['Status'] || '').trim();
+            if (!name || status.toUpperCase() !== 'PENDING') return;
+            const category = String(r['Category [Auto]'] || r['Category'] || '').trim();
+            const item = {
+              date: String(r['Order Date'] || '').trim(),
+              name,
+              category,
+              qty: r['Ordered Qty'] || '',
+              unit: String(r['Unit [Auto]'] || r['Unit'] || '').trim(),
+              status,
+              isLocal: false
+            };
+            if (isNonFoodOrder(name, category)) nfList.push(item);
+            else foodList.push(item);
+          });
+          state.foodPendingOrders = foodList;
+          state.nonFoodSheetOrders = nfList;
+        }
+      } catch (e) {}
+      renderPendingReminders();
+    }
+
+    document.getElementById('connectSheetBtn').addEventListener('click', () => {
+      const url = document.getElementById('gsheetUrlInput').value.trim();
+      if (!url) { showToast('Please enter a CSV link first'); return; }
+      state.sheetUrl = url;
+      saveState();
+      fetchGoogleSheetCsv(url, false);
+      if (syncInterval) clearInterval(syncInterval);
+      syncInterval = setInterval(() => fetchGoogleSheetCsv(state.sheetUrl, true), 30000);
+    });
+
+    document.getElementById('refreshNowBtn').addEventListener('click', () => {
+      if (state.sheetUrl) fetchGoogleSheetCsv(state.sheetUrl, false);
+      else showToast('No Google Sheet link configured');
+    });
+
+    document.getElementById('excelUpload').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (typeof XLSX === 'undefined') { showToast('Excel library failed to load'); return; }
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const sheetName = wb.SheetNames.includes('Inventory Live') ? 'Inventory Live' : wb.SheetNames[0];
+          const ws = wb.Sheets[sheetName];
+          const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+          const parsed = parseRows(rows);
+          if (parsed.length === 0) { showToast('No ingredients found in the file'); return; }
+          state.items = parsed;
+          state.fileName = file.name;
+          state.sheetUrl = '';
+          initDefaultSelections();
+          if (syncInterval) clearInterval(syncInterval);
+          saveState();
+          render();
+          showToast('New Excel file loaded!');
+        } catch (err) {
+          showToast('Could not read Excel file');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      e.target.value = '';
+    });
+
+
+    document.getElementById('toggleRemindersBtn').addEventListener('click', () => {
+      state.remindersOpen = !state.remindersOpen;
+      renderPendingReminders();
+    });
+    document.getElementById('toggleRemindersChevron').addEventListener('click', () => {
+      state.remindersOpen = !state.remindersOpen;
+      renderPendingReminders();
+    });
+    document.getElementById('pendingRemindersBody').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-mark-nf-received]');
+      if (!btn) return;
+      const lid = btn.getAttribute('data-mark-nf-received');
+      const rec = (state.localNonFoodPending || []).find(x => x.localId === lid);
+      if (rec) {
+        rec.status = 'Received';
+        saveState();
+        renderPendingReminders();
+        showToast(`${rec.name} marked as received!`);
+      }
+    });
+    document.getElementById('copyNfSheetRowsBtn').addEventListener('click', () => {
+      const localOnly = (state.localNonFoodPending || []).filter(x => String(x.status || '').toUpperCase() === 'PENDING');
+      if (localOnly.length === 0) return;
+      const tsv = localOnly.map(x => [x.date, x.name, x.category, x.qty, x.unit, 'Pending', '', x.notes].join('\t')).join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(tsv).then(() => showToast('Purchase Orders rows copied — paste into Sheet!')).catch(() => fallbackCopy(tsv));
+      } else {
+        fallbackCopy(tsv);
+      }
+    });
+
+    loadSavedState();
+    if (state.sheetUrl) {
+      document.getElementById('gsheetUrlInput').value = state.sheetUrl;
+      fetchGoogleSheetCsv(state.sheetUrl, true);
+      syncInterval = setInterval(() => fetchGoogleSheetCsv(state.sheetUrl, true), 30000);
+    }
+    if (state.waNumber) document.getElementById('waNumberInput').value = state.waNumber;
+    render();
+  </script>
+</body>
+</html>
