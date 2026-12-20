@@ -755,7 +755,7 @@
         return;
       }
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(msg).then(() => { const nfAdded = logSelectedNonFoodAsPending(); showToast(nfAdded > 0 ? `Order copied & ${nfAdded} Non-Food item(s) added to reminders!` : 'Order list copied!'); }).catch(() => fallbackCopy(msg));
+        navigator.clipboard.writeText(msg).then(() => { const nfAdded = logSelectedNonFoodAsPending(); const sr = syncOrdersToSheet(); showToast(sr.ok ? `Copied & saving ${sr.count} item(s) to Purchase Orders!` : (nfAdded > 0 ? `Order copied & ${nfAdded} Non-Food item(s) added to reminders!` : 'Order list copied!')); if (sr.ok) setTimeout(() => { if (state.sheetUrl && typeof fetchGoogleSheetCsv === 'function') fetchGoogleSheetCsv(state.sheetUrl, true); }, 2500); }).catch(() => fallbackCopy(msg));
       } else {
         fallbackCopy(msg);
       }
@@ -816,24 +816,36 @@
       return { orderDate, items };
     }
 
-    async function syncOrdersToSheet() {
+    function syncOrdersToSheet() {
       const scriptUrl = String(state.appsScriptUrl || DEFAULT_APPS_SCRIPT_URL || '').trim();
       if (!scriptUrl) return { ok: false, reason: 'missing_url' };
       const payload = buildOrderSyncPayload();
       if (!payload.items.length) return { ok: false, reason: 'empty' };
+      const bodyStr = JSON.stringify(payload);
+      let queued = false;
+      // Mobile-safe: sendBeacon guarantees delivery even when WhatsApp immediately opens & backgrounds the browser
       try {
-        // Use text/plain + no-cors so Apps Script Web App works directly from Vercel/GitHub without CORS errors
-        await fetch(scriptUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-        return { ok: true, count: payload.items.length };
-      } catch (err) {
-        console.warn('Apps Script auto-sync failed:', err);
-        return { ok: false, reason: 'network_error' };
+        if (navigator.sendBeacon) {
+          const blob = new Blob([bodyStr], { type: 'text/plain;charset=utf-8' });
+          queued = navigator.sendBeacon(scriptUrl, blob);
+        }
+      } catch (e) {}
+      if (!queued) {
+        try {
+          fetch(scriptUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            keepalive: true,
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: bodyStr
+          }).catch(err => console.warn('Apps Script auto-sync failed:', err));
+          queued = true;
+        } catch (err) {
+          console.warn('Apps Script auto-sync failed:', err);
+          return { ok: false, reason: 'network_error' };
+        }
       }
+      return { ok: queued, count: payload.items.length };
     }
 
     function updateScriptUrlStatus() {
@@ -863,16 +875,15 @@
         ? `https://wa.me/${num}?text=${encodeURIComponent(msg)}`
         : `https://wa.me/?text=${encodeURIComponent(msg)}`;
       const nfAdded = logSelectedNonFoodAsPending();
-      syncOrdersToSheet().then(res => {
-        if (res.ok) {
-          showToast(`Saved ${res.count} item(s) to Purchase Orders!`);
-          setTimeout(() => { if (state.sheetUrl && typeof fetchGoogleSheetCsv === 'function') fetchGoogleSheetCsv(state.sheetUrl, true); }, 2500);
-        } else if (nfAdded > 0) {
-          showToast(`${nfAdded} Non-Food item(s) added to local reminders!`);
-        } else if (res.reason === 'missing_url') {
-          showToast('Opened WhatsApp. Add Apps Script URL in Settings for Sheet auto-save.');
-        }
-      });
+      const res = syncOrdersToSheet();
+      if (res.ok) {
+        showToast(`Saving ${res.count} item(s) to Purchase Orders...`);
+        setTimeout(() => { if (state.sheetUrl && typeof fetchGoogleSheetCsv === 'function') fetchGoogleSheetCsv(state.sheetUrl, true); }, 2500);
+      } else if (nfAdded > 0) {
+        showToast(`${nfAdded} Non-Food item(s) added to local reminders!`);
+      } else if (res.reason === 'missing_url') {
+        showToast('Opened WhatsApp. Add Apps Script URL in Settings for Sheet auto-save.');
+      }
       window.open(url, '_blank', 'noopener,noreferrer');
     }
 
