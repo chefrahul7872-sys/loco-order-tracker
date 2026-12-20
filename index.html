@@ -251,7 +251,8 @@
     const DEFAULT_NON_FOOD = [{"id": "nf_123", "name": "Big Cake Box", "category": "Packaging", "unit": "nos."}, {"id": "nf_128", "name": "Cake Box 1kg 11inch", "category": "Packaging", "unit": "nos."}, {"id": "nf_129", "name": "Cake Box 500gm 9inch", "category": "Packaging", "unit": "nos."}, {"id": "nf_126", "name": "Cake Base 1kg 11inch", "category": "Packaging", "unit": "nos."}, {"id": "nf_127", "name": "Cake Base 500gm 9inch", "category": "Packaging", "unit": "nos."}, {"id": "nf_122", "name": "Big Black Container", "category": "Packaging", "unit": "nos."}, {"id": "nf_124", "name": "Black Small Container", "category": "Packaging", "unit": "nos."}, {"id": "nf_125", "name": "Butter Paper 20x30", "category": "Packaging", "unit": "sheets"}, {"id": "nf_139", "name": "Tiramisu A la Carte Box", "category": "Packaging", "unit": "nos."}, {"id": "nf_134", "name": "N51 Acrylic Tub (Tiramisu / Square Tub)", "category": "Packaging", "unit": "nos."}, {"id": "nf_137", "name": "Paper carry bags", "category": "Packaging", "unit": "nos."}, {"id": "nf_132", "name": "Green Carry Bag Big", "category": "Packaging", "unit": "gms"}, {"id": "nf_133", "name": "Green Plastic Bag", "category": "Packaging", "unit": "gms"}, {"id": "nf_140", "name": "Transparent Plastic Bag", "category": "Packaging", "unit": "gms"}, {"id": "nf_106", "name": "Aluminium Foil", "category": "Kitchen Supplies", "unit": "nos."}, {"id": "nf_107", "name": "Cling Flim", "category": "Kitchen Supplies", "unit": "nos."}, {"id": "nf_110", "name": "Kitchen Towel", "category": "Kitchen Supplies", "unit": "nos."}, {"id": "nf_111", "name": "Kitchen Towel Cloth", "category": "Kitchen Supplies", "unit": "nos."}, {"id": "nf_113", "name": "Piping Bag", "category": "Kitchen Supplies", "unit": "nos."}, {"id": "nf_116", "name": "Silver Fireproof Baking Gloves Big", "category": "Kitchen Supplies", "unit": "nos"}, {"id": "nf_92", "name": "Force 10 Toilet Cleaner(HARPIC)", "category": "Housekeeping", "unit": "ml"}, {"id": "nf_99", "name": "Phenol", "category": "Housekeeping", "unit": "ml"}, {"id": "nf_93", "name": "Garbage Bag", "category": "Housekeeping", "unit": "gms"}, {"id": "nf_95", "name": "Handwash", "category": "Housekeeping", "unit": "ml"}, {"id": "nf_98", "name": "Nirma Washing Powder", "category": "Housekeeping", "unit": "gms"}, {"id": "nf_103", "name": "Vim Bar", "category": "Housekeeping", "unit": "nos."}, {"id": "nf_101", "name": "Scotch Brite (2 in 1)", "category": "Housekeeping", "unit": "nos."}, {"id": "nf_102", "name": "Sliver Koocha", "category": "Housekeeping", "unit": "nos."}, {"id": "nf_91", "name": "Broom", "category": "Housekeeping", "unit": "nos."}, {"id": "nf_97", "name": "Mop", "category": "Housekeeping", "unit": "nos."}, {"id": "nf_120", "name": "Luxor Permanent Marker 1222", "category": "Office Supplies", "unit": "nos"}, {"id": "nf_121", "name": "Vision Cash Memo 100page (No.1)", "category": "Office Supplies", "unit": "nos"}];
     const STORAGE_KEY = 'bakery_reorder_tracker_v9';
     const OLD_STORAGE_KEYS = ['bakery_reorder_tracker_v8', 'bakery_reorder_tracker_v7'];
-    const DEFAULT_APPS_SCRIPT_URL = ''; // Paste deployed Google Apps Script Web App URL (.../exec) here for permanent auto-sync
+    const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx0KYFt_K1E-HEB67qs-1QupN-J9XjtF87wVwh3nZSQSxRB3da4I8r_MQBhQ7gdAipN/exec';
+    const DEFAULT_WA_NUMBER = '917872911474';
     const SHEET_ID = '1nKQcv_xwpizMpBY6i8n2d6gFfHV41xjnDLcQUVTMZo0';
     const DEFAULT_SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Inventory%20Live&headers=1`;
     const PO_SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Purchase%20Orders&headers=3`;
@@ -268,7 +269,7 @@
       search: '',
       showQty: true,
       sheetUrl: DEFAULT_SHEET_URL,
-      waNumber: '',
+      waNumber: DEFAULT_WA_NUMBER,
       appsScriptUrl: DEFAULT_APPS_SCRIPT_URL,
       lastSynced: '',
       foodPendingOrders: [],
@@ -311,9 +312,13 @@
           }
           if (parsed && parsed.selectedFoodIds) state.selectedFoodIds = parsed.selectedFoodIds;
           if (parsed && parsed.sheetUrl) state.sheetUrl = parsed.sheetUrl;
-          if (parsed && parsed.waNumber) state.waNumber = parsed.waNumber;
+          if (parsed && parsed.waNumber) {
+            const cleanedWa = String(parsed.waNumber).replace(/[^0-9]/g, '');
+            state.waNumber = cleanedWa.length === 10 ? ('91' + cleanedWa) : parsed.waNumber;
+          }
+          if (!state.waNumber) state.waNumber = DEFAULT_WA_NUMBER;
           if (parsed && parsed.appsScriptUrl) state.appsScriptUrl = parsed.appsScriptUrl;
-          if (!state.appsScriptUrl && DEFAULT_APPS_SCRIPT_URL) state.appsScriptUrl = DEFAULT_APPS_SCRIPT_URL;
+          if (!state.appsScriptUrl) state.appsScriptUrl = DEFAULT_APPS_SCRIPT_URL;
           if (parsed && Array.isArray(parsed.localNonFoodPending)) state.localNonFoodPending = parsed.localNonFoodPending;
         }
       } catch (e) {}
@@ -835,6 +840,8 @@
       const el = document.getElementById('scriptUrlStatus');
       const inp = document.getElementById('appsScriptUrlInput');
       if (inp && state.appsScriptUrl && !inp.value) inp.value = state.appsScriptUrl;
+      const waInp = document.getElementById('waNumberInput');
+      if (waInp && state.waNumber && !waInp.value) waInp.value = state.waNumber;
       if (!el) return;
       if (state.appsScriptUrl && state.appsScriptUrl.includes('script.google.com')) {
         el.textContent = 'Auto-sync ON: Orders save directly to Purchase Orders tab when sent on WhatsApp.';
