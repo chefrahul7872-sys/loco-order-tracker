@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Bakery Live Order & Stock Tracker — Food & Non-Food</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -249,8 +252,9 @@
   <script>
     const DEFAULT_ITEMS = [{"id": 1, "name": "Maida Diamond", "unit": "gms", "pack_qty": 50000.0, "remaining": 63540.21, "lowest": 10000.0, "status": "OK"}, {"id": 2, "name": "Swiss Bake T-65 20KG", "unit": "gms", "pack_qty": 20000.0, "remaining": 16531.5, "lowest": 10000.0, "status": "OK"}, {"id": 3, "name": "Gluten Free Flour", "unit": "gms", "pack_qty": 5000.0, "remaining": 10345.0, "lowest": 1000.0, "status": "OK"}, {"id": 4, "name": "Corn Flour", "unit": "gms", "pack_qty": 1000.0, "remaining": 273.6, "lowest": 50.0, "status": "OK"}, {"id": 5, "name": "Atta", "unit": "gms", "pack_qty": 5000.0, "remaining": 14100.0, "lowest": 3000.0, "status": "OK"}, {"id": 6, "name": "11 Grains Brot", "unit": "gms", "pack_qty": 5000.0, "remaining": 2100.0, "lowest": 500.0, "status": "OK"}, {"id": 7, "name": "Swiss Bake Flour T55", "unit": "gms", "pack_qty": 20000.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 8, "name": "Gluten Free Multiskorn Brot", "unit": "gms", "pack_qty": 5000.0, "remaining": 740.0, "lowest": 500.0, "status": "OK"}, {"id": 9, "name": "Black Wheat Flour", "unit": "gms", "pack_qty": 1500.0, "remaining": 0.0, "lowest": 500.0, "status": "REORDER"}, {"id": 10, "name": "Swissbake Breadmix 1080Rye 20KG", "unit": "gms", "pack_qty": 20000.0, "remaining": 17000.0, "lowest": 0.0, "status": "-"}, {"id": 11, "name": "Sourteig 25", "unit": "gms", "pack_qty": 5000.0, "remaining": 3800.0, "lowest": 0.0, "status": "-"}, {"id": 12, "name": "Rice Flour", "unit": "gms", "pack_qty": 1000.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 13, "name": "Swiss Bake Crossy Freeze 5KG", "unit": "gms", "pack_qty": 5000.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 14, "name": "Morde Dark Compound 500gm", "unit": "gms", "pack_qty": 1000.0, "remaining": 2714.28, "lowest": 1000.0, "status": "OK"}, {"id": 15, "name": "Chocolate Chip", "unit": "gms", "pack_qty": 500.0, "remaining": 488.0, "lowest": 200.0, "status": "OK"}, {"id": 16, "name": "Callebut 811", "unit": "gms", "pack_qty": 2500.0, "remaining": 2000.0, "lowest": 1000.0, "status": "OK"}, {"id": 17, "name": "Van Houten 46.5% 1KG", "unit": "gms", "pack_qty": 1000.0, "remaining": 750.0, "lowest": 400.0, "status": "OK"}, {"id": 18, "name": "Callebaut Chocostick Bake Stable", "unit": "gms", "pack_qty": 1600.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 19, "name": "Van Houten MILK CHOCOLATE", "unit": "gms", "pack_qty": 1000.0, "remaining": 2000.0, "lowest": 0.0, "status": "-"}, {"id": 20, "name": "Morde MILK Compound 500gm", "unit": "gms", "pack_qty": 500.0, "remaining": 1500.0, "lowest": 0.0, "status": "-"}, {"id": 21, "name": "Morde WHITE Compound 500gm", "unit": "gms", "pack_qty": 500.0, "remaining": 500.0, "lowest": 0.0, "status": "-"}, {"id": 22, "name": "Unsalted Fresh Butter", "unit": "gms", "pack_qty": 500.0, "remaining": 3837.54, "lowest": 2500.0, "status": "OK"}, {"id": 23, "name": "President Unsalted Butter 500gm", "unit": "gms", "pack_qty": 500.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 24, "name": "Margerine", "unit": "gms", "pack_qty": 500.0, "remaining": 440.0, "lowest": 0.0, "status": "-"}, {"id": 25, "name": "D'lecta Mascaporne Cheese", "unit": "gms", "pack_qty": 400.0, "remaining": 1540.0, "lowest": 1000.0, "status": "OK"}, {"id": 26, "name": "Goloka Mascarpone Premium 1KG", "unit": "gms", "pack_qty": 1000.0, "remaining": 1900.0, "lowest": 1000.0, "status": "OK"}, {"id": 27, "name": "D'lecta Cream Cheese 1KG", "unit": "gms", "pack_qty": 1000.0, "remaining": 1400.0, "lowest": 500.0, "status": "OK"}, {"id": 28, "name": "Goloka Cream Cheese", "unit": "gms", "pack_qty": 1000.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 29, "name": "D'lecta Feta Cheese 250gm", "unit": "gms", "pack_qty": 250.0, "remaining": 15.0, "lowest": 250.0, "status": "REORDER"}, {"id": 30, "name": "Cheddar Cheese", "unit": "gms", "pack_qty": 400.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 31, "name": "Goloka Yellow Cheddar", "unit": "gms", "pack_qty": 1000.0, "remaining": 600.0, "lowest": 400.0, "status": "OK"}, {"id": 32, "name": "Parmesan Cheese", "unit": "gms", "pack_qty": 150.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 33, "name": "Mozzarella Cheese 250gm", "unit": "gms", "pack_qty": 250.0, "remaining": 250.0, "lowest": 0.0, "status": "-"}, {"id": 34, "name": "Cream", "unit": "ml", "pack_qty": 1000.0, "remaining": 8177.92, "lowest": 2000.0, "status": "OK"}, {"id": 35, "name": "Non-dairy whipping cream", "unit": "gms", "pack_qty": 1000.0, "remaining": 2256.0, "lowest": 1000.0, "status": "OK"}, {"id": 36, "name": "Dahi", "unit": "gms", "pack_qty": 1000.0, "remaining": 240.0, "lowest": 100.0, "status": "OK"}, {"id": 37, "name": "Shakti (Skimmed milk)", "unit": "ml", "pack_qty": 500.0, "remaining": 419.83, "lowest": 500.0, "status": "REORDER"}, {"id": 38, "name": "Gold (full cream)", "unit": "ml", "pack_qty": 500.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 39, "name": "Fresh Yeast", "unit": "gms", "pack_qty": 500.0, "remaining": 1328.03, "lowest": 500.0, "status": "OK"}, {"id": 40, "name": "Dry Yeast", "unit": "gms", "pack_qty": 500.0, "remaining": 742.5, "lowest": 500.0, "status": "OK"}, {"id": 41, "name": "Eggs", "unit": "pc", "pack_qty": 30.0, "remaining": 4405.0, "lowest": 60.0, "status": "OK"}, {"id": 42, "name": "Kalamata Olives 360gm", "unit": "gms", "pack_qty": 360.0, "remaining": 460.0, "lowest": 100.0, "status": "OK"}, {"id": 43, "name": "Freshos Black Olives Sliced 3KG", "unit": "gms", "pack_qty": 3000.0, "remaining": 1985.0, "lowest": 200.0, "status": "OK"}, {"id": 44, "name": "Figaro Extra Virgin Olive Oil 1Ltr", "unit": "gms", "pack_qty": 1000.0, "remaining": 577.0, "lowest": 400.0, "status": "OK"}, {"id": 45, "name": "Fresh Jalapenos", "unit": "gms", "pack_qty": 500.0, "remaining": 60.0, "lowest": 50.0, "status": "OK"}, {"id": 46, "name": "Fresh Rosemary", "unit": "nos.", "pack_qty": 50.0, "remaining": 16.0, "lowest": 10.0, "status": "OK"}, {"id": 47, "name": "Corn", "unit": "gms", "pack_qty": 1000.0, "remaining": -30.0, "lowest": 0.0, "status": "-"}, {"id": 48, "name": "Bell Pepper", "unit": "gms", "pack_qty": 1000.0, "remaining": -30.0, "lowest": 0.0, "status": "-"}, {"id": 49, "name": "Sourdough Starter", "unit": "g", "pack_qty": 1000.0, "remaining": -3931.0, "lowest": 0.0, "status": "-"}, {"id": 50, "name": "Vanilla Extract Burbon", "unit": "ml", "pack_qty": 50.0, "remaining": 7.0, "lowest": 10.0, "status": "REORDER"}, {"id": 51, "name": "Mango Essence", "unit": "ml", "pack_qty": 20.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 52, "name": "Raspberry", "unit": "gms", "pack_qty": 2500.0, "remaining": 1390.0, "lowest": 400.0, "status": "OK"}, {"id": 53, "name": "Strawberry", "unit": "gms", "pack_qty": 2500.0, "remaining": 1160.0, "lowest": 400.0, "status": "OK"}, {"id": 54, "name": "Sour Cherry", "unit": "gms", "pack_qty": 1000.0, "remaining": 528.0, "lowest": 400.0, "status": "OK"}, {"id": 55, "name": "Dira Frozen Blueberry Cultivated 1KG", "unit": "gms", "pack_qty": 1000.0, "remaining": 1410.0, "lowest": 400.0, "status": "OK"}, {"id": 56, "name": "Dried Cranberries", "unit": "gms", "pack_qty": 200.0, "remaining": 84.0, "lowest": 60.0, "status": "OK"}, {"id": 57, "name": "Walnuts", "unit": "gms", "pack_qty": 500.0, "remaining": 500.0, "lowest": 0.0, "status": "-"}, {"id": 58, "name": "Figs (Dried)", "unit": "gms", "pack_qty": 500.0, "remaining": 150.0, "lowest": 0.0, "status": "-"}, {"id": 59, "name": "Hazelnut", "unit": "gms", "pack_qty": 100.0, "remaining": 60.0, "lowest": 0.0, "status": "-"}, {"id": 60, "name": "Almond", "unit": "gms", "pack_qty": 500.0, "remaining": 40.0, "lowest": 0.0, "status": "-"}, {"id": 61, "name": "Cashew", "unit": "gms", "pack_qty": 500.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 62, "name": "Raisins", "unit": "gms", "pack_qty": 500.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 63, "name": "Cranberry (Whole)", "unit": "gms", "pack_qty": 100.0, "remaining": 84.0, "lowest": 60.0, "status": "OK"}, {"id": 64, "name": "Pista (Pistachio)", "unit": "gms", "pack_qty": 500.0, "remaining": 376.0, "lowest": 0.0, "status": "-"}, {"id": 65, "name": "Cacao Barry", "unit": "gms", "pack_qty": 1000.0, "remaining": 180.0, "lowest": 400.0, "status": "REORDER"}, {"id": 66, "name": "Cocopowder", "unit": "gms", "pack_qty": 1000.0, "remaining": 284.0, "lowest": 400.0, "status": "REORDER"}, {"id": 67, "name": "Sugar", "unit": "gms", "pack_qty": 10000.0, "remaining": 3764.13, "lowest": 4000.0, "status": "REORDER"}, {"id": 68, "name": "Castor Sugar", "unit": "gms", "pack_qty": 1000.0, "remaining": 500.0, "lowest": 250.0, "status": "OK"}, {"id": 69, "name": "Brown Sugar", "unit": "gms", "pack_qty": 1000.0, "remaining": 0.0, "lowest": 500.0, "status": "-"}, {"id": 70, "name": "Salt", "unit": "gms", "pack_qty": 1000.0, "remaining": 3157.69, "lowest": 1500.0, "status": "OK"}, {"id": 71, "name": "Milk Powder", "unit": "gms", "pack_qty": 250.0, "remaining": 1340.57, "lowest": 500.0, "status": "OK"}, {"id": 72, "name": "Swiss Bake Bread Improver 1KG", "unit": "gms", "pack_qty": 1000.0, "remaining": 452.2, "lowest": 200.0, "status": "OK"}, {"id": 73, "name": "Purix Vital Wheat Gluten 300g", "unit": "gms", "pack_qty": 300.0, "remaining": 967.59, "lowest": 600.0, "status": "OK"}, {"id": 74, "name": "Gluten Powder", "unit": "gms", "pack_qty": 1000.0, "remaining": 600.0, "lowest": 200.0, "status": "OK"}, {"id": 75, "name": "GC Baking Powder 100gm", "unit": "gms", "pack_qty": 100.0, "remaining": 74.0, "lowest": 50.0, "status": "OK"}, {"id": 76, "name": "Baking Soda", "unit": "gms", "pack_qty": 100.0, "remaining": 585.0, "lowest": 100.0, "status": "OK"}, {"id": 77, "name": "Agar Agar", "unit": "nos", "pack_qty": 1.0, "remaining": 20.0, "lowest": 0.0, "status": "-"}, {"id": 78, "name": "Chia Seeds", "unit": "gms", "pack_qty": 100.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 79, "name": "Flaxseeds", "unit": "gms", "pack_qty": 100.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 80, "name": "Pumpkin seeds", "unit": "gms", "pack_qty": 100.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 81, "name": "Sunflower Seeds", "unit": "gms", "pack_qty": 100.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 82, "name": "Mix Multigrain Seed", "unit": "gms", "pack_qty": 1000.0, "remaining": 4225.0, "lowest": 600.0, "status": "OK"}, {"id": 83, "name": "Poppy Seeds", "unit": "gms", "pack_qty": 1000.0, "remaining": 900.71, "lowest": 400.0, "status": "OK"}, {"id": 84, "name": "Black Sesame Seeds", "unit": "gms", "pack_qty": 1000.0, "remaining": 735.71, "lowest": 400.0, "status": "OK"}, {"id": 85, "name": "White sesame Seeds", "unit": "gms", "pack_qty": 1000.0, "remaining": 596.0, "lowest": 400.0, "status": "OK"}, {"id": 86, "name": "Oats", "unit": "gms", "pack_qty": 500.0, "remaining": 1000.0, "lowest": 400.0, "status": "OK"}, {"id": 87, "name": "Desiccated Coconut", "unit": "gms", "pack_qty": 250.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 88, "name": "Vimal Oil", "unit": "ml", "pack_qty": 1000.0, "remaining": 4986.0, "lowest": 500.0, "status": "OK"}, {"id": 89, "name": "Onion Powder", "unit": "gms", "pack_qty": 100.0, "remaining": 421.43, "lowest": 100.0, "status": "OK"}, {"id": 90, "name": "Garlic Powder", "unit": "gms", "pack_qty": 100.0, "remaining": 411.43, "lowest": 100.0, "status": "OK"}, {"id": 91, "name": "Zatar Powder", "unit": "gms", "pack_qty": 400.0, "remaining": 490.0, "lowest": 50.0, "status": "OK"}, {"id": 92, "name": "Italian Seasoning", "unit": "gms", "pack_qty": 100.0, "remaining": 35.0, "lowest": 30.0, "status": "OK"}, {"id": 93, "name": "Black Pepper Powder", "unit": "gms", "pack_qty": 50.0, "remaining": 48.0, "lowest": 10.0, "status": "OK"}, {"id": 94, "name": "Biscoff Biscuits", "unit": "gms", "pack_qty": 250.0, "remaining": 280.0, "lowest": 150.0, "status": "OK"}, {"id": 95, "name": "Lotus Biscoff Spread 400gm", "unit": "gms", "pack_qty": 400.0, "remaining": 1500.0, "lowest": 400.0, "status": "OK"}, {"id": 96, "name": "Coffee Powder", "unit": "gms", "pack_qty": 400.0, "remaining": 764.0, "lowest": 400.0, "status": "OK"}, {"id": 97, "name": "Marie Biscuit", "unit": "gms", "pack_qty": 950.0, "remaining": 450.0, "lowest": 400.0, "status": "OK"}, {"id": 98, "name": "Lady Finger", "unit": "nos", "pack_qty": 100.0, "remaining": 100.0, "lowest": 0.0, "status": "-"}, {"id": 99, "name": "Honey", "unit": "gms", "pack_qty": 1000.0, "remaining": -210.0, "lowest": 0.0, "status": "-"}, {"id": 100, "name": "Liquid Glucose", "unit": "gms", "pack_qty": 250.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}, {"id": 101, "name": "Mango Fruit Filling", "unit": "gms", "pack_qty": 1000.0, "remaining": 0.0, "lowest": 0.0, "status": "-"}];
     const DEFAULT_NON_FOOD = [{"id": "nf_123", "name": "Big Cake Box", "category": "Packaging", "unit": "nos."}, {"id": "nf_128", "name": "Cake Box 1kg 11inch", "category": "Packaging", "unit": "nos."}, {"id": "nf_129", "name": "Cake Box 500gm 9inch", "category": "Packaging", "unit": "nos."}, {"id": "nf_126", "name": "Cake Base 1kg 11inch", "category": "Packaging", "unit": "nos."}, {"id": "nf_127", "name": "Cake Base 500gm 9inch", "category": "Packaging", "unit": "nos."}, {"id": "nf_122", "name": "Big Black Container", "category": "Packaging", "unit": "nos."}, {"id": "nf_124", "name": "Black Small Container", "category": "Packaging", "unit": "nos."}, {"id": "nf_125", "name": "Butter Paper 20x30", "category": "Packaging", "unit": "sheets"}, {"id": "nf_139", "name": "Tiramisu A la Carte Box", "category": "Packaging", "unit": "nos."}, {"id": "nf_134", "name": "N51 Acrylic Tub (Tiramisu / Square Tub)", "category": "Packaging", "unit": "nos."}, {"id": "nf_137", "name": "Paper carry bags", "category": "Packaging", "unit": "nos."}, {"id": "nf_132", "name": "Green Carry Bag Big", "category": "Packaging", "unit": "gms"}, {"id": "nf_133", "name": "Green Plastic Bag", "category": "Packaging", "unit": "gms"}, {"id": "nf_140", "name": "Transparent Plastic Bag", "category": "Packaging", "unit": "gms"}, {"id": "nf_106", "name": "Aluminium Foil", "category": "Kitchen Supplies", "unit": "nos."}, {"id": "nf_107", "name": "Cling Flim", "category": "Kitchen Supplies", "unit": "nos."}, {"id": "nf_110", "name": "Kitchen Towel", "category": "Kitchen Supplies", "unit": "nos."}, {"id": "nf_111", "name": "Kitchen Towel Cloth", "category": "Kitchen Supplies", "unit": "nos."}, {"id": "nf_113", "name": "Piping Bag", "category": "Kitchen Supplies", "unit": "nos."}, {"id": "nf_116", "name": "Silver Fireproof Baking Gloves Big", "category": "Kitchen Supplies", "unit": "nos"}, {"id": "nf_92", "name": "Force 10 Toilet Cleaner(HARPIC)", "category": "Housekeeping", "unit": "ml"}, {"id": "nf_99", "name": "Phenol", "category": "Housekeeping", "unit": "ml"}, {"id": "nf_93", "name": "Garbage Bag", "category": "Housekeeping", "unit": "gms"}, {"id": "nf_95", "name": "Handwash", "category": "Housekeeping", "unit": "ml"}, {"id": "nf_98", "name": "Nirma Washing Powder", "category": "Housekeeping", "unit": "gms"}, {"id": "nf_103", "name": "Vim Bar", "category": "Housekeeping", "unit": "nos."}, {"id": "nf_101", "name": "Scotch Brite (2 in 1)", "category": "Housekeeping", "unit": "nos."}, {"id": "nf_102", "name": "Sliver Koocha", "category": "Housekeeping", "unit": "nos."}, {"id": "nf_91", "name": "Broom", "category": "Housekeeping", "unit": "nos."}, {"id": "nf_97", "name": "Mop", "category": "Housekeeping", "unit": "nos."}, {"id": "nf_120", "name": "Luxor Permanent Marker 1222", "category": "Office Supplies", "unit": "nos"}, {"id": "nf_121", "name": "Vision Cash Memo 100page (No.1)", "category": "Office Supplies", "unit": "nos"}];
-    const STORAGE_KEY = 'bakery_reorder_tracker_v9';
-    const OLD_STORAGE_KEYS = ['bakery_reorder_tracker_v8', 'bakery_reorder_tracker_v7'];
+    const APP_VERSION = 'v10.0';
+    const STORAGE_KEY = 'bakery_reorder_tracker_v10';
+    const OLD_STORAGE_KEYS = ['bakery_reorder_tracker_v9', 'bakery_reorder_tracker_v8', 'bakery_reorder_tracker_v7'];
     const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx0KYFt_K1E-HEB67qs-1QupN-J9XjtF87wVwh3nZSQSxRB3da4I8r_MQBhQ7gdAipN/exec';
     const DEFAULT_WA_NUMBER = '917872911474';
     const SHEET_ID = '1nKQcv_xwpizMpBY6i8n2d6gFfHV41xjnDLcQUVTMZo0';
@@ -388,6 +392,40 @@
       document.getElementById('selectedSummary').textContent = `${foodCount} Food + ${nfCount} Non-Food`;
     }
 
+    function formatShortOrderDate(dStr) {
+      const s = String(dStr || '').trim();
+      if (!s) return '';
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (m) {
+        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const mi = parseInt(m[2], 10) - 1;
+        return `${parseInt(m[3], 10)} ${months[mi] || m[2]}`;
+      }
+      return s;
+    }
+
+    function getInlinePendingHtml(itemName, isNonFood) {
+      const key = String(itemName || '').trim().toLowerCase();
+      if (!key) return '';
+      const pool = isNonFood
+        ? getMergedNonFoodPending()
+        : (state.foodPendingOrders || []).filter(x => String(x.status || '').toUpperCase() === 'PENDING');
+      const matches = pool.filter(x => String(x.name || '').trim().toLowerCase() === key);
+      if (matches.length === 0) return '';
+      const parts = matches.map(x => {
+        const dt = formatShortOrderDate(x.date);
+        const q = String(x.qty || '').trim();
+        const u = String(x.unit || '').trim();
+        const qtyLabel = q ? (u ? `${q} ${u}` : q) : '';
+        return [dt, qtyLabel].filter(Boolean).join(' • ');
+      });
+      return `
+        <div class="mt-1 inline-flex flex-wrap items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-semibold">
+          <span>⏳ Already Ordered (${escapeHtml(parts.join(' | '))}) • Pending</span>
+        </div>
+      `;
+    }
+
     function renderFoodRow(item) {
       const tier = getTier(item);
       const unitStr = escapeHtml(item.unit);
@@ -422,6 +460,7 @@
             <input type="checkbox" data-food-check="${item.id}" ${checkedAttr} class="mt-1 sm:mt-0 w-4 h-4 rounded border-slate-300 text-red-600 focus:ring-red-500 shrink-0 cursor-pointer" />
             <div class="min-w-0 flex-1">
               <div class="font-semibold text-slate-900 text-sm sm:text-base truncate">${escapeHtml(item.name)}</div>
+              ${getInlinePendingHtml(item.name, false)}
               ${metaHtml}
             </div>
           </label>
@@ -440,6 +479,7 @@
             <div class="min-w-0 flex-1">
               <div class="font-medium text-slate-900 text-sm sm:text-base truncate">${escapeHtml(item.name)}</div>
               <div class="text-[11px] text-slate-400">${escapeHtml(item.category)}</div>
+              ${getInlinePendingHtml(item.name, true)}
             </div>
           </label>
           <div class="flex items-center gap-1.5 shrink-0">
@@ -451,7 +491,7 @@
 
     function render() {
       document.getElementById('fileSourceLabel').textContent = state.sheetUrl
-        ? `Live Google Sheet Sync Active (${state.lastSynced || 'connected'})`
+        ? `Live Sync (${APP_VERSION}) • ${state.lastSynced || 'connected'}`
         : `File: ${state.fileName}`;
 
       document.getElementById('syncStatusBadge').textContent = state.sheetUrl
@@ -1291,6 +1331,25 @@
     }
     if (state.waNumber) document.getElementById('waNumberInput').value = state.waNumber;
     render();
+  
+    // Auto-update on ALL devices (PC & mobile) whenever GitHub/Vercel deploys a new version
+    (function registerAutoUpdateSW() {
+      if (!('serviceWorker' in navigator)) return;
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+          .then(reg => {
+            reg.update().catch(() => {});
+            setInterval(() => reg.update().catch(() => {}), 5 * 60 * 1000);
+          })
+          .catch(() => {});
+      });
+    })();
   </script>
 </body>
 </html>
