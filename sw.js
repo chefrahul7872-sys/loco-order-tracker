@@ -1,6 +1,6 @@
 // Fixed Network-First Service Worker for Bakery Store Tracker (loco-order-tracker)
 // Bump CACHE_NAME on every future release so ALL phones & PCs auto-update immediately.
-const CACHE_NAME = 'loco-tracker-v10.0';
+const CACHE_NAME = 'loco-tracker-v10.3';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -17,12 +17,10 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = event.request.url;
-  // Never cache live Google Sheet or Apps Script calls
   if (url.includes('script.google.com') || url.includes('docs.google.com')) {
     event.respondWith(fetch(event.request));
     return;
   }
-  // Network-First: always pull latest GitHub/Vercel build; fallback to cache offline only
   event.respondWith(
     fetch(event.request, { cache: 'no-store' })
       .then((response) => {
